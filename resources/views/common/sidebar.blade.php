@@ -1,0 +1,12 @@
+@php($panelRole = auth()->user()->role)
+<aside class="portal-sidebar">
+<a class="portal-brand" href="{{ $panelRole==='administrador' ? route('admin.panel') : ($panelRole==='director' ? route('director.panel') : route('ciudadano.panel')) }}"><img src="{{ asset('images/p_animal.png') }}" alt="Protección Animal"><span>Protección Animal<small>Alcaldía de Carrizal</small></span></a>
+<div class="sidebar-label">{{ $panelRole==='administrador' ? 'ADMINISTRACIÓN' : ($panelRole==='director' ? 'DIRECCIÓN' : 'MENÚ PRINCIPAL') }}</div><nav class="portal-nav">
+@if($panelRole==='administrador')
+@foreach([['admin.panel','⌂','Dashboard'],['admin.usuarios','♙','Usuarios'],['admin.roles','⚙','Roles y permisos'],['admin.reportes','⚑','Reportes'],['admin.auditoria','◷','Actividad y auditoría'],['admin.database','▣','Base de datos'],['admin.soporte','◌','Tickets de soporte']] as [$rt,$ic,$lb])<a class="{{ request()->routeIs($rt.'*')?'active':'' }}" href="{{ route($rt) }}"><span>{{ $ic }}</span>{{ $lb }}</a>@endforeach
+@elseif($panelRole==='director')
+@foreach([['director.panel','⌂','Dashboard'],['director.reportes','⚑','Reportes ciudadanos'],['director.censo','♡','Censo de animales'],['director.campanas','✳','Campañas'],['director.estadisticas','▥','Informes de gestión'],['director.soporte','◌','Soporte técnico']] as [$rt,$ic,$lb])<a class="{{ request()->routeIs($rt.'*')?'active':'' }}" href="{{ route($rt) }}"><span>{{ $ic }}</span>{{ $lb }}</a>@endforeach
+@else
+@foreach([['ciudadano.panel','⌂','Mi panel'],['ciudadano.animales','♡','Mis animales'],['ciudadano.reportes','⚑','Reportar casos'],['ciudadano.campanas','✳','Campañas'],['ciudadano.soporte','◌','Soporte técnico']] as [$rt,$ic,$lb])<a class="{{ request()->routeIs($rt.'*')?'active':'' }}" href="{{ route($rt) }}"><span>{{ $ic }}</span>{{ $lb }}</a>@endforeach
+@endif
+</nav><div class="sidebar-bottom"><div class="help-mini"><strong>{{ $panelRole==='administrador'?'Seguridad del sistema':'¿Necesitas ayuda?' }}</strong><p>{{ $panelRole==='administrador'?'Gestiona accesos y revisa la actividad.':'Estamos para ayudarte con tus trámites.' }}</p><a href="{{ $panelRole==='administrador'?route('admin.database'):($panelRole==='director'?route('director.soporte'):route('ciudadano.soporte')) }}">{{ $panelRole==='administrador'?'Estado de la base →':'Contactar soporte →' }}</a></div><span class="side-version">Plataforma Protección Animal · v1.0</span></div></aside>

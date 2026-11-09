@@ -1,0 +1,20 @@
+/.env
+/vendor
+/node_modules
+/public/build
+/public/storage
+/storage/*.key
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/app/private/*
+/storage/logs/*
+.phpunit.cache
+
+# Secretos, logs y artefactos de ejecución nunca deben compartirse en ZIPs/repositorios
+.env
+.env.*
+!.env.example
+/storage/logs/*.log
+/bootstrap/cache/*.php
+/vendor/

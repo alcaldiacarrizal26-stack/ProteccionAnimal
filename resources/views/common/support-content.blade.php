@@ -1,0 +1,13 @@
+@php($isDirectorSupport = auth()->user()->role === 'director')
+@php($supportItems = $isDirectorSupport ? $items : $tickets)
+@php($supportAction = $isDirectorSupport ? route('director.soporte.store') : route('ciudadano.soporte.store'))
+<div class="page-heading"><div><span class="eyebrow">AYUDA CON LA PLATAFORMA</span><h1>Soporte técnico</h1><p>Describe el problema para que el equipo pueda ayudarte.</p></div></div>
+<div class="content-grid support-unified-grid">
+<form class="panel-card form-card" method="POST" action="{{ $supportAction }}">@csrf<h2>Crear ticket de soporte</h2>
+<label>Asunto *<input name="asunto" required maxlength="180" value="{{ old('asunto') }}" placeholder="Resumen breve del problema"></label>
+<label>Tipo de falla *<select name="tipo_falla" required><option value="">Selecciona una opción</option>@foreach(['Acceso al sistema','Error al cargar información','Problema con un formulario','Problema de rendimiento','Error en reportes','Otro problema'] as $v)<option value="{{ $v }}" @selected(old('tipo_falla')===$v)>{{ $v }}</option>@endforeach</select></label>
+<label>Descripción del problema *<textarea name="descripcion" rows="5" required maxlength="4000" placeholder="¿Qué estabas haciendo? ¿Qué mensaje apareció?">{{ old('descripcion') }}</textarea></label><div class="form-actions"><button class="btn-primary" type="submit">Enviar a soporte →</button></div></form>
+<section class="panel-card"><div class="section-heading"><div><h2>{{ $isDirectorSupport ? 'Tickets recibidos' : 'Mis tickets' }}</h2><p>Historial de soporte técnico</p></div></div>
+@forelse($supportItems as $ticket)<div class="request-row"><span class="status-marker {{ $ticket->estado==='resuelto'?'resolved':($ticket->estado==='rechazado'?'rejected':'') }}"></span><div><strong>{{ $ticket->asunto }}</strong><small>{{ $ticket->numero_ticket }} · {{ $ticket->tipo_falla }}</small><small>{{ $ticket->created_at->format('d/m/Y') }}</small><small>{{ \Illuminate\Support\Str::limit($ticket->descripcion,120) }}</small></div><span class="status-pill status-{{ $ticket->estado }}">{{ ucfirst(str_replace('_',' ',$ticket->estado)) }}</span></div>@empty<p class="muted">No hay tickets registrados.</p>@endforelse{{ $supportItems->links() }}</section>
+</div>
+<style>.support-unified-grid{align-items:start}.support-unified-grid .panel-card{border-radius:18px}.support-unified-grid .request-row{gap:12px}.support-unified-grid .status-pill{align-self:flex-start;white-space:nowrap}.support-unified-grid .form-card label{display:block;margin-bottom:14px}.support-unified-grid .form-card input,.support-unified-grid .form-card select,.support-unified-grid .form-card textarea{display:block;width:100%;margin-top:7px}</style>

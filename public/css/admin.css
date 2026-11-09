@@ -1,0 +1,76 @@
+.admin-shell.dark .admin-card,
+.admin-shell.dark .admin-panel {
+    background: var(--card) !important;
+    border-color: var(--line) !important;
+    color: var(--ink);
+    box-shadow: 0 5px 20px #0002;
+}
+
+.admin-shell.dark .admin-card small,
+.admin-shell.dark .admin-muted {
+    color: var(--muted) !important;
+}
+
+.admin-shell.dark .admin-card strong,
+.admin-shell.dark .admin-panel h1,
+.admin-shell.dark .admin-panel h2,
+.admin-shell.dark .admin-panel h3,
+.admin-shell.dark .admin-panel p,
+.admin-shell.dark .admin-panel label {
+    color: var(--ink) !important;
+}
+
+.admin-shell.dark .admin-panel input,
+.admin-shell.dark .admin-panel select,
+.admin-shell.dark .admin-panel textarea,
+.admin-shell.dark .admin-form input,
+.admin-shell.dark .admin-form select {
+    background: #172823 !important;
+    border-color: var(--line) !important;
+    color: var(--ink);
+}
+
+.admin-shell.dark .admin-panel input::placeholder,
+.admin-shell.dark .admin-panel textarea::placeholder,
+.admin-shell.dark .admin-form input::placeholder {
+    color: var(--muted);
+}
+
+.admin-shell.dark .admin-table th {
+    background: #243a34 !important;
+    color: var(--ink) !important;
+}
+
+.admin-shell.dark .admin-table td {
+    border-color: var(--line) !important;
+    color: var(--ink) !important;
+}
+
+.admin-shell.dark .admin-table a:not(.admin-btn) {
+    color: #8de1d0;
+}
+
+.admin-shell.dark .admin-btn.alt {
+    background: #293d38 !important;
+    color: var(--ink) !important;
+}
+
+.admin-shell.dark .admin-badge {
+    background: #3d3557 !important;
+    color: #ddd1ff !important;
+}
+
+.admin-shell.dark .admin-badge.good {
+    background: #23473f !important;
+    color: #9ce6bd !important;
+}
+
+.admin-shell.dark .admin-badge.warn {
+    background: #51452b !important;
+    color: #ffe19a !important;
+}
+
+.admin-shell.dark .admin-badge.bad {
+    background: #4f302f !important;
+    color: #ffb7b0 !important;
+}

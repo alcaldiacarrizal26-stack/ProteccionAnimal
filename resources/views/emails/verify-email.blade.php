@@ -1,0 +1,1 @@
+<p>Hola {{ $user->nombre }},</p><p>Gracias por registrarte en la plataforma de la Dirección de Protección Animal de la Alcaldía de Carrizal.</p><p>Confirma tu correo electrónico para activar tu cuenta:</p><p><a href="{{ $url }}">Verificar mi correo</a></p><p>Si no creaste esta cuenta, puedes ignorar este mensaje.</p><p>Dirección de Protección Animal · Alcaldía de Carrizal</p>
