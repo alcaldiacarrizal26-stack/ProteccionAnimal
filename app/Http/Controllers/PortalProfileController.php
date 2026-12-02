@@ -29,23 +29,32 @@ class PortalProfileController extends Controller
             default => abort(403),
         };
         $currentSessionId = $request->session()->getId();
-        $sessions = config('session.driver') === 'database' && Schema::hasTable('sessions')
-            ? DB::table('sessions')
+        $sessionRows = [];
+        if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+            $sessionRows = DB::table('sessions')
                 ->where('user_id', $request->user()->id)
                 ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->timestamp)
                 ->orderByDesc('last_activity')
                 ->get(['id', 'user_agent', 'last_activity'])
-            : collect();
+                ->all();
+        }
 
-        if (! $sessions->contains('id', $currentSessionId)) {
-            $sessions->push((object) [
+        $hasCurrentSession = false;
+        foreach ($sessionRows as $session) {
+            if ($session->id === $currentSessionId) {
+                $hasCurrentSession = true;
+                break;
+            }
+        }
+        if (! $hasCurrentSession) {
+            $sessionRows[] = (object) [
                 'id' => $currentSessionId,
                 'user_agent' => $request->userAgent(),
                 'last_activity' => now()->timestamp,
-            ]);
+            ];
         }
 
-        $devices = $sessions->map(fn (object $session): array => [
+        $devices = collect($sessionRows)->map(fn (object $session): array => [
             'id' => $session->id,
             'name' => $this->deviceName((string) ($session->user_agent ?? '')),
             'is_current' => $session->id === $currentSessionId,
@@ -83,7 +92,12 @@ class PortalProfileController extends Controller
     public function verifyEmailChange(Request $request, int $id, string $hash): RedirectResponse
     {
         $user = User::findOrFail($id);
-        abort_unless($user->pending_email && hash_equals(sha1($user->pending_email), $hash), 403);
+        abort_unless(
+            is_string($user->pending_email)
+                && $user->pending_email !== ''
+                && hash_equals(sha1($user->pending_email), $hash),
+            403,
+        );
 
         $user->forceFill([
             'email' => $user->pending_email,
@@ -103,7 +117,11 @@ class PortalProfileController extends Controller
     public function resendEmailChange(Request $request): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user->pending_email, 409, 'No hay un cambio de correo pendiente.');
+        abort_unless(
+            is_string($user->pending_email) && $user->pending_email !== '',
+            409,
+            'No hay un cambio de correo pendiente.',
+        );
 
         $user->notify(new BrandedVerifyEmailNotification($user->pending_email));
 
@@ -143,7 +161,7 @@ class PortalProfileController extends Controller
             ->where('id', $sessionId)
             ->delete();
 
-        abort_unless($deleted, 404);
+        abort_unless($deleted > 0, 404);
 
         return back()->with('status', 'Se cerró la sesión del dispositivo seleccionado.');
     }

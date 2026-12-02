@@ -9,11 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('portal_notifications')) {
+        if (! Schema::hasTable('portal_notifications')) {
             return;
         }
 
-        if (!Schema::hasColumn('portal_notifications', 'rol_destino')) {
+        if (! Schema::hasColumn('portal_notifications', 'rol_destino')) {
             Schema::table('portal_notifications', function (Blueprint $table): void {
                 $table->string('rol_destino', 24)->nullable()->index();
             });

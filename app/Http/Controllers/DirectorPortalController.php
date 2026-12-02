@@ -56,7 +56,7 @@ class DirectorPortalController extends Controller
                     ->orWhereRaw('LOWER(nombre) LIKE ?', [$like]));
         })->latest()->take(3)->get() as $item) {
             $results[] = [
-                'label' => 'Solicitud: '.$item->numero_solicitud.' · '.($item->requestType?->nombre ?? $item->tipo),
+                'label' => 'Solicitud: '.$item->numero_solicitud.' · '.$item->requestType->nombre,
                 'url' => route('director.solicitudes.detalle', $item),
             ];
         }

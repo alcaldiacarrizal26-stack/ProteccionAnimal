@@ -311,6 +311,68 @@ class CorrectionsRegressionTest extends TestCase
         ]);
     }
 
+    public function test_director_can_schedule_and_complete_an_establishment_inspection(): void
+    {
+        Notification::fake();
+        $director = $this->makeUser('director', 'director@example.test');
+        $citizen = $this->makeUser('ciudadano', 'ciudadano@example.test');
+        $request = CitizenRequest::create([
+            'user_id' => $citizen->id,
+            'request_type_id' => RequestType::where('codigo', 'establecimiento_comercial')->value('id'),
+            'status_id' => RequestStatus::where('codigo', 'aprobada')->value('id'),
+            'numero_solicitud' => 'SOL-2026-INSPEC001',
+            'datos' => [],
+            'documentos' => [],
+        ]);
+        $inspectionDate = today()->addDay()->toDateString();
+
+        $this->actingAs($director)
+            ->post(route('director.solicitudes.agenda', $request), [
+                'action' => 'inspeccion',
+                'fecha_inspeccion' => $inspectionDate,
+                'hora_inspeccion' => '10:30',
+            ])
+            ->assertRedirect(route('director.solicitudes.detalle', $request));
+
+        $this->assertSame($inspectionDate, $request->fresh()->datos['fecha_inspeccion']);
+        $this->assertFalse($request->fresh()->datos['inspeccion_realizada']);
+        $this->assertDatabaseHas('portal_notifications', [
+            'user_id' => $citizen->id,
+            'titulo' => 'Inspección de establecimiento agendada',
+        ]);
+
+        $this->post(route('director.solicitudes.agenda', $request), [
+            'action' => 'inspeccion_realizada',
+        ])->assertRedirect(route('director.solicitudes.detalle', $request));
+
+        $this->assertTrue($request->fresh()->datos['inspeccion_realizada']);
+        $this->get(route('director.solicitudes.inspeccion-avala', $request))->assertOk();
+    }
+
+    public function test_director_report_analytics_uses_the_selected_date_range(): void
+    {
+        $director = $this->makeUser('director', 'director@example.test');
+        $citizen = $this->makeUser('ciudadano', 'ciudadano@example.test');
+        CaseReport::create([
+            'user_id' => $citizen->id,
+            'tipo' => 'Animal abandonado',
+            'ubicacion' => 'Carrizal',
+            'descripcion' => 'Reporte incluido en el rango.',
+            'estado' => 'resuelto',
+            'numero_reporte' => 'REP-2026-RANGE001',
+            'created_at' => today()->startOfDay(),
+        ]);
+
+        $this->actingAs($director)
+            ->get(route('director.estadisticas', [
+                'fecha_desde' => today()->toDateString(),
+                'fecha_hasta' => today()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertViewHas('caseTotal', 1)
+            ->assertViewHas('caseResolved', 1);
+    }
+
     public function test_new_report_notifies_each_director_only_once(): void
     {
         $this->fakeLocalStorage();
@@ -410,6 +472,16 @@ class CorrectionsRegressionTest extends TestCase
             $path = $view->getRelativePathname();
             $this->assertDoesNotMatchRegularExpression('/\s(?:style|onclick|onchange|onsubmit)\s*=/i', $markup, $path);
             $this->assertDoesNotMatchRegularExpression('/<style(?![^>]*\bnonce=)/i', $markup, $path);
+        }
+
+        foreach (File::allFiles(resource_path('js')) as $script) {
+            $source = file_get_contents($script->getPathname());
+            $this->assertIsString($source);
+            $this->assertDoesNotMatchRegularExpression(
+                '/(?:\.style\s*(?:\.|\[)|setAttribute\(\s*[\'"]style[\'"])/i',
+                $source,
+                $script->getRelativePathname(),
+            );
         }
     }
 }

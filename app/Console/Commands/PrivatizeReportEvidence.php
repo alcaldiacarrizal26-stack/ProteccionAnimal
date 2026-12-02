@@ -14,12 +14,6 @@ class PrivatizeReportEvidence extends Command
 
     protected $description = 'Mueve evidencias de reportes desde el disco público al almacenamiento privado.';
 
-    private int $moved = 0;
-
-    private int $skipped = 0;
-
-    private int $failed = 0;
-
     public function handle(): int
     {
         if (! $this->option('force') && ! $this->confirm('Se moverán evidencias existentes y se actualizarán sus rutas en la base de datos. ¿Continuar?')) {
@@ -28,14 +22,14 @@ class PrivatizeReportEvidence extends Command
             return self::SUCCESS;
         }
 
-        $this->moved = 0;
-        $this->skipped = 0;
-        $this->failed = 0;
+        $moved = 0;
+        $skipped = 0;
+        $failed = 0;
 
-        CaseReport::query()->orderBy('id')->chunkById(100, function ($reports): void {
+        CaseReport::query()->orderBy('id')->chunkById(100, function ($reports) use (&$moved, &$skipped, &$failed): void {
             foreach ($reports as $report) {
                 $paths = $report->evidencias ?? [];
-                if (! is_array($paths) || $paths === []) {
+                if ($paths === []) {
                     continue;
                 }
 
@@ -43,15 +37,15 @@ class PrivatizeReportEvidence extends Command
                 $changed = false;
                 foreach ($paths as $index => $path) {
                     if (! is_string($path) || ! preg_match('#^reportes/[0-9]+/[A-Za-z0-9-]+\.jpg$#', $path)) {
-                        $this->skipped++;
+                        $skipped++;
 
                         continue;
                     }
-                    if (Storage::disk('local')->exists($path)) {
+                    if ($this->existsOnDisk('local', $path)) {
                         continue;
                     }
-                    if (! Storage::disk('public')->exists($path)) {
-                        $this->skipped++;
+                    if (! $this->existsOnDisk('public', $path)) {
+                        $skipped++;
 
                         continue;
                     }
@@ -65,21 +59,18 @@ class PrivatizeReportEvidence extends Command
                         if (! copy($source, $destination)) {
                             throw new \RuntimeException('No se pudo copiar el archivo.');
                         }
-                        if (! Storage::disk('local')->exists($path)) {
-                            throw new \RuntimeException('No se encontró la copia privada.');
-                        }
-                        if (! Storage::disk('public')->delete($path)) {
+                        if (! $this->deletePublicFile($path)) {
                             $this->error('No se pudo borrar la copia pública: '.$path);
-                            $this->failed++;
+                            $failed++;
                         } else {
-                            $this->moved++;
+                            $moved++;
                         }
 
                         $updated[$index] = $path;
                         $changed = true;
                     } catch (Throwable $exception) {
                         $this->error('Error en reporte #'.$report->id.': '.$exception->getMessage());
-                        $this->failed++;
+                        $failed++;
                     }
                 }
 
@@ -89,11 +80,21 @@ class PrivatizeReportEvidence extends Command
             }
         });
 
-        $this->info("Evidencias movidas: {$this->moved}. Omitidas: {$this->skipped}. Errores: {$this->failed}.");
-        if ($this->failed > 0) {
+        $this->info("Evidencias movidas: {$moved}. Omitidas: {$skipped}. Errores: {$failed}.");
+        if ($failed > 0) {
             $this->warn('Revisa los errores y elimina manualmente cualquier copia pública restante.');
         }
 
-        return $this->failed > 0 ? self::FAILURE : self::SUCCESS;
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function existsOnDisk(string $disk, string $path): bool
+    {
+        return Storage::disk($disk)->exists($path);
+    }
+
+    private function deletePublicFile(string $path): bool
+    {
+        return Storage::disk('public')->delete($path);
     }
 }

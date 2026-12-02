@@ -46,7 +46,7 @@ class ReportController extends Controller
         $this->ensureDirector($request);
         Gate::authorize('view', $item);
         $paths = $item->evidencias ?? [];
-        abort_unless(is_array($paths) && array_key_exists($index, $paths), 404);
+        abort_unless(array_key_exists($index, $paths), 404);
         $path = $paths[$index];
         abort_unless(is_string($path) && preg_match('#^reportes/[0-9]+/[A-Za-z0-9-]+\.jpg$#', $path), 404);
         abort_unless(Storage::disk('local')->exists($path), 404);

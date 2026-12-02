@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PortalNotification extends Model
 {
@@ -21,15 +22,17 @@ class PortalNotification extends Model
     protected static function booted(): void
     {
         static::creating(function (PortalNotification $notification): void {
-            if (!$notification->rol_destino && $notification->user_id) {
-                $notification->rol_destino = User::query()
+            if (! $notification->rol_destino && $notification->user_id) {
+                $user = User::query()
                     ->whereKey($notification->user_id)
-                    ->first()?->role ?? 'ciudadano';
+                    ->first();
+                $notification->rol_destino = $user === null ? 'ciudadano' : $user->role;
             }
         });
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

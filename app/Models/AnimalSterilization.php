@@ -19,11 +19,13 @@ class AnimalSterilization extends Model
         'sterilized_at' => 'date',
     ];
 
+    /** @return BelongsTo<Animal, $this> */
     public function animal(): BelongsTo
     {
         return $this->belongsTo(Animal::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

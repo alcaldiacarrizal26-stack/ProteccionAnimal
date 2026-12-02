@@ -79,21 +79,25 @@ class CitizenRequest extends Model
         });
     }
 
+    /** @return BelongsTo<RequestType, $this> */
     public function requestType(): BelongsTo
     {
         return $this->belongsTo(RequestType::class, 'request_type_id');
     }
 
+    /** @return BelongsTo<RequestStatus, $this> */
     public function requestStatus(): BelongsTo
     {
         return $this->belongsTo(RequestStatus::class, 'status_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Animal, $this> */
     public function animal(): BelongsTo
     {
         return $this->belongsTo(Animal::class);
@@ -119,6 +123,7 @@ class CitizenRequest extends Model
 
         if (is_numeric($value)) {
             $this->attributes['request_type_id'] = (int) $value;
+
             return;
         }
 
@@ -148,6 +153,7 @@ class CitizenRequest extends Model
 
         if (is_numeric($value)) {
             $this->attributes['status_id'] = (int) $value;
+
             return;
         }
 

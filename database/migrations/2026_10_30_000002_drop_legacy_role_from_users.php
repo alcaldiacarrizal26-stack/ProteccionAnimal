@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
  * Antes de eliminar users.role se copia a user_roles el rol de cualquier usuario
  * que aún no tenga una fila en la tabla pivote.
  */
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         if (! Schema::hasColumn('users', 'role')) {

@@ -14,6 +14,7 @@
         "laravel/framework": "^12.0",
         "laravel/socialite": "^5.23",
         "laravel/tinker": "^2.11",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "sentry/sentry-laravel": "^4.15"
     },
     "require-dev": {
@@ -46,10 +47,10 @@
             "@php artisan key:generate --ansi"
         ],
         "analyse": [
-            "@php vendor/bin/phpstan analyse --no-progress"
+            "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress"
         ],
         "lint": [
-            "@php vendor/bin/pint --test app/Http/Requests app/Policies app/Http/Controllers/Admin app/Http/Controllers/HealthController.php app/Http/Middleware/SecurityHeaders.php app/Services/DatabaseStatusService.php app/Models/CaseReport.php app/Models/SupportTicket.php app/Models/AnimalRabiesVaccination.php app/Console/Commands/PrivatizeReportEvidence.php tests/Feature/CoreFlowsTest.php tests/Feature/CorrectionsRegressionTest.php tests/Feature/CitizenRequestFileAuthorizationTest.php tests/Feature/AuthorizationPoliciesTest.php tests/Feature/AdminAndUploadValidationTest.php tests/Feature/HealthCheckTest.php tests/Feature/UsesIsolatedLocalStorage.php database/seeders/DatabaseSeeder.php database/migrations/2026_12_02_000001_create_database_queue_tables.php app/Notifications/BrandedVerifyEmailNotification.php app/Notifications/PasswordChangedNotification.php app/Notifications/BrandedEmailNotification.php app/Notifications/EmailChangedNotification.php config/initial-admin.php routes/web.php"
+            "@php vendor/bin/pint --test"
         ]
     },
     "config": {

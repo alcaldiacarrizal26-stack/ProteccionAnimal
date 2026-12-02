@@ -4,8 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY vite.config.js ./
-COPY public/css ./public/css
-COPY public/js ./public/js
+COPY resources/css ./resources/css
+COPY resources/js ./resources/js
 RUN npm run build
 
 FROM php:8.5-apache

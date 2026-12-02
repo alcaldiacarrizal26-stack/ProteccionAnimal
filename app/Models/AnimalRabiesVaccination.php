@@ -11,11 +11,13 @@ class AnimalRabiesVaccination extends Model
 
     protected $casts = ['vaccinated_at' => 'date'];
 
+    /** @return BelongsTo<Animal, $this> */
     public function animal(): BelongsTo
     {
         return $this->belongsTo(Animal::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function registrar(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by');

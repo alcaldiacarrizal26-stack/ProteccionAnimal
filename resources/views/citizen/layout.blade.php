@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('head')
-@vite(['public/css/citizen.css', 'public/css/profile.css', 'public/js/citizen.js'])
+@section('assets')
+<x-portal-assets portal="citizen" />
 @endsection
 @section('body')
 <div class="portal-shell citizen-shell" id="portalShell">

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CaseType extends Model
 {
     public $timestamps = false;
+
     protected $fillable = ['nombre', 'descripcion'];
 
     public function reports(): HasMany

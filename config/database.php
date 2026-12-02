@@ -41,6 +41,7 @@ return [
     'backup' => [
         'pg_dump_binary' => env('PG_DUMP_BINARY', 'pg_dump'),
         'pg_dump_library_path' => env('PG_DUMP_LIBRARY_PATH'),
+        'offsite_disk' => env('BACKUP_OFFSITE_DISK'),
     ],
 
     'redis' => [
@@ -51,7 +52,7 @@ return [
             'prefix' => Str::slug(
                 env('APP_NAME', 'laravel'),
                 '_'
-            ) . '_database_',
+            ).'_database_',
         ],
 
         'default' => [

@@ -64,7 +64,7 @@ class AnimalHealthRecordService
         }
 
         try {
-            return $animal->veterinaryAttentions()->create([
+            $attention = $animal->veterinaryAttentions()->create([
                 'recorded_by' => $recordedBy->id,
                 'attended_at' => $data['attended_at'],
                 'veterinarian' => $data['veterinarian'],
@@ -74,6 +74,8 @@ class AnimalHealthRecordService
                 'notes' => $data['notes'] ?? null,
                 'document_path' => $path,
             ]);
+
+            return $attention;
         } catch (Throwable $exception) {
             if ($path) {
                 Storage::disk('local')->delete($path);
@@ -90,6 +92,8 @@ class AnimalHealthRecordService
         User $recordedBy,
         array $data,
     ): AnimalRabiesVaccination {
-        return $animal->rabiesVaccinations()->create($data + ['registered_by' => $recordedBy->id]);
+        $vaccination = $animal->rabiesVaccinations()->create($data + ['registered_by' => $recordedBy->id]);
+
+        return $vaccination;
     }
 }

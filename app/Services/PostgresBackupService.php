@@ -40,11 +40,7 @@ class PostgresBackupService
 
         // Preserve the Windows process environment (SYSTEMROOT, TEMP, PATH, etc.)
         // so pg_dump can use Winsock and the system DNS resolver reliably.
-        $parentEnvironment = getenv();
-        if (! is_array($parentEnvironment)) {
-            $parentEnvironment = [];
-        }
-        $environment = array_merge($parentEnvironment, [
+        $environment = array_merge(getenv(), [
             'PGHOST' => $host,
             'PGPORT' => $port,
             'PGUSER' => $username,
@@ -74,7 +70,9 @@ class PostgresBackupService
 
         try {
             // DNS failures can be transient on Windows; make one short retry for that case.
-            for ($attempt = 0; $attempt < 2; $attempt++) {
+            $attempts = 0;
+            while (true) {
+                $attempts++;
                 $process = new Process($command, base_path(), $environment, null, 600);
                 $process->run();
                 if ($process->isSuccessful()) {
@@ -89,7 +87,7 @@ class PostgresBackupService
                     || str_contains($message, 'fallo en la resolución de nombres')
                     || str_contains($message, 'failure in name resolution');
 
-                if (! $dnsFailure || $attempt === 1) {
+                if (! $dnsFailure || $attempts >= 2) {
                     throw new RuntimeException($detail !== '' ? $detail : $process->getOutput());
                 }
                 usleep(500000);
@@ -120,7 +118,40 @@ class PostgresBackupService
             throw new RuntimeException('pg_dump no pudo crear la copia: '.$message, 0, $exception);
         }
 
+        $this->uploadOffsiteCopy($fullPath, $path);
+
         return $path;
+    }
+
+    private function uploadOffsiteCopy(string $fullPath, string $path): void
+    {
+        $disk = config('database.backup.offsite_disk');
+        if (! is_string($disk) || trim($disk) === '') {
+            if (app()->environment('production')) {
+                throw new RuntimeException('Configura BACKUP_OFFSITE_DISK para guardar copias fuera del servidor.');
+            }
+
+            return;
+        }
+        if ($disk === 'local') {
+            throw new RuntimeException('BACKUP_OFFSITE_DISK no puede apuntar al disco local.');
+        }
+
+        $stream = fopen($fullPath, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('No se pudo leer el respaldo local para copiarlo fuera del servidor.');
+        }
+
+        try {
+            if (! Storage::disk($disk)->put($path, $stream)) {
+                throw new RuntimeException('El almacenamiento externo no confirmó la escritura del respaldo.');
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw new RuntimeException('No se pudo guardar el respaldo en el almacenamiento externo configurado.', 0, $exception);
+        } finally {
+            fclose($stream);
+        }
     }
 
     private function resolvePgDumpBinary(string $configured): string
@@ -133,7 +164,7 @@ class PostgresBackupService
             throw new RuntimeException('La ruta configurada para pg_dump no existe: '.$configured.'. Corrige PG_DUMP_BINARY en .env.');
         }
 
-        $finder = new ExecutableFinder();
+        $finder = new ExecutableFinder;
         $found = $finder->find($configured !== '' ? $configured : 'pg_dump');
         if ($found) {
             return $found;
@@ -142,7 +173,7 @@ class PostgresBackupService
         if (PHP_OS_FAMILY === 'Windows') {
             $pathEntries = explode(PATH_SEPARATOR, (string) getenv('PATH'));
             foreach ($pathEntries as $entry) {
-                $entry = trim($entry, " \\t\\\"");
+                $entry = trim($entry, ' \\t\\"');
                 if ($entry === '') {
                     continue;
                 }

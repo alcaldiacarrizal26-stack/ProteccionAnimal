@@ -7,9 +7,18 @@ use Illuminate\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * @property int $id
+ * @property string $nombre
+ * @property string $apellido
+ * @property string $email
+ * @property string|null $role
+ * @property string|null $pending_email
+ */
 class User extends Authenticatable implements MustVerifyEmailContract
 {
     use HasFactory, MustVerifyEmail, Notifiable;
@@ -31,6 +40,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
         ];
     }
 
+    /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'user_roles')->withTimestamps();
@@ -68,27 +78,32 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->email;
     }
 
-    public function animals()
+    /** @return HasMany<Animal, $this> */
+    public function animals(): HasMany
     {
         return $this->hasMany(Animal::class);
     }
 
-    public function citizenRequests()
+    /** @return HasMany<CitizenRequest, $this> */
+    public function citizenRequests(): HasMany
     {
         return $this->hasMany(CitizenRequest::class);
     }
 
-    public function caseReports()
+    /** @return HasMany<CaseReport, $this> */
+    public function caseReports(): HasMany
     {
         return $this->hasMany(CaseReport::class);
     }
 
-    public function supportTickets()
+    /** @return HasMany<SupportTicket, $this> */
+    public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);
     }
 
-    public function portalNotifications()
+    /** @return HasMany<PortalNotification, $this> */
+    public function portalNotifications(): HasMany
     {
         // Las notificaciones pertenecen tanto al usuario como al rol para el que fueron creadas.
         // Si una cuenta cambia de rol, no debe arrastrar avisos de su rol anterior.

@@ -6,14 +6,14 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'public/css/app.css',
-                'public/css/citizen.css',
-                'public/css/profile.css',
-                'public/css/admin.css',
-                'public/css/director.css',
-                'public/css/inline-migrations.css',
-                'public/js/app.js',
-                'public/js/citizen.js',
+                'resources/css/app.css',
+                'resources/css/citizen.css',
+                'resources/css/profile.css',
+                'resources/css/admin.css',
+                'resources/css/director.css',
+                'resources/css/inline-migrations.css',
+                'resources/js/app.js',
+                'resources/js/citizen.js',
             ],
             refresh: true,
         }),

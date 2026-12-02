@@ -124,7 +124,7 @@ class CitizenPortalController extends Controller
                     ->orWhereRaw("LOWER(COALESCE(nombre, '')) LIKE ?", [$like]));
         })->latest()->take(4)->get() as $citizenRequest) {
             $items[] = [
-                'label' => 'Solicitud: '.$citizenRequest->numero_solicitud.' · '.($citizenRequest->requestType?->nombre ?? $citizenRequest->tipo),
+                'label' => 'Solicitud: '.$citizenRequest->numero_solicitud.' · '.$citizenRequest->requestType->nombre,
                 'url' => route('ciudadano.solicitudes'),
             ];
         }

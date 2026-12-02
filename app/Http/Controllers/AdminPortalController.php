@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AdminUpdateProfileRequest;
 use App\Models\Animal;
-use App\Models\CaseReport;
 use App\Models\Campaign;
+use App\Models\CaseReport;
 use App\Models\CitizenRequest;
-use App\Models\PortalNotification;
 use App\Models\SupportTicket;
 use App\Models\User;
-use App\Http\Requests\AdminUpdateProfileRequest;
 use App\Services\AdminAuditLogger;
 use App\Services\DatabaseStatusService;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +35,7 @@ class AdminPortalController extends Controller
             'apellido' => trim($data['apellido']),
             'telefono' => $data['telefono'] ?? null,
         ]);
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $user->password = $data['password'];
         }
         $user->save();
@@ -66,7 +65,9 @@ class AdminPortalController extends Controller
     public function search(Request $request)
     {
         $term = trim((string) $request->query('q', ''));
-        if (mb_strlen($term) < 2) return response()->json([]);
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
         $like = '%'.mb_strtolower($term).'%';
         $results = [];
 
@@ -89,12 +90,12 @@ class AdminPortalController extends Controller
             ->orWhereRaw("LOWER(COALESCE(cedula, '')) LIKE ?", [$like]))->latest()->take(4)->get() as $user) {
             $results[] = ['label' => 'Usuario: '.$user->nombre.' '.$user->apellido, 'url' => route('admin.usuarios', ['q' => $user->email])];
         }
-        foreach (CitizenRequest::query()->with(['requestType','user'])->where(fn ($q) => $q->whereRaw("LOWER(COALESCE(numero_solicitud, '')) LIKE ?", [$like])
-            
+        foreach (CitizenRequest::query()->with(['requestType', 'user'])->where(fn ($q) => $q->whereRaw("LOWER(COALESCE(numero_solicitud, '')) LIKE ?", [$like])
+
             ->orWhereHas('requestType', fn ($t) => $t->whereRaw("LOWER(COALESCE(codigo, '')) LIKE ?", [$like])->orWhereRaw("LOWER(COALESCE(nombre, '')) LIKE ?", [$like]))
             ->orWhereHas('user', fn ($u) => $u->whereRaw("LOWER(COALESCE(nombre, '')) LIKE ?", [$like])->orWhereRaw("LOWER(COALESCE(apellido, '')) LIKE ?", [$like])))
             ->latest()->take(3)->get() as $item) {
-            $results[] = ['label' => 'Solicitud: '.$item->numero_solicitud.' · '.($item->requestType?->nombre ?? $item->tipo), 'url' => route('admin.solicitudes', ['q' => $item->numero_solicitud])];
+            $results[] = ['label' => 'Solicitud: '.$item->numero_solicitud.' · '.$item->requestType->nombre, 'url' => route('admin.solicitudes', ['q' => $item->numero_solicitud])];
         }
         foreach (Animal::query()->where(fn ($q) => $q->whereRaw("LOWER(COALESCE(nombre, '')) LIKE ?", [$like])
             ->orWhereRaw("LOWER(COALESCE(especie, '')) LIKE ?", [$like])->orWhereRaw("LOWER(COALESCE(raza, '')) LIKE ?", [$like])
@@ -116,6 +117,7 @@ class AdminPortalController extends Controller
             ->orWhereRaw("LOWER(COALESCE(asunto, '')) LIKE ?", [$like])->orWhereRaw("LOWER(COALESCE(descripcion, '')) LIKE ?", [$like]))->latest()->take(3)->get() as $ticket) {
             $results[] = ['label' => 'Ticket: '.$ticket->numero_ticket.' · '.$ticket->asunto, 'url' => route('admin.soporte', ['q' => $ticket->numero_ticket])];
         }
+
         return response()->json(array_slice($results, 0, 12));
     }
 
@@ -131,17 +133,21 @@ class AdminPortalController extends Controller
             $query->where(fn ($q) => $q->where('numero_solicitud', 'like', $term)
                 ->orWhereHas('requestType', fn ($t) => $t->where('codigo', 'like', $term)->orWhere('nombre', 'like', $term)));
         }
+
         return view('admin.requests', ['items' => $query->latest()->paginate(15)->withQueryString()]);
     }
 
     public function reports(Request $request)
     {
         $query = CaseReport::with('user');
-        if ($request->filled('estado')) $query->where('estado', $request->query('estado'));
+        if ($request->filled('estado')) {
+            $query->where('estado', $request->query('estado'));
+        }
         if ($request->filled('q')) {
             $term = '%'.$request->query('q').'%';
             $query->where(fn ($q) => $q->where('numero_reporte', 'like', $term)->orWhere('tipo', 'like', $term)->orWhere('ubicacion', 'like', $term));
         }
+
         return view('admin.reports', ['items' => $query->latest()->paginate(15)->withQueryString()]);
     }
 
@@ -149,13 +155,14 @@ class AdminPortalController extends Controller
     {
         $notifications = $request->user()->portalNotifications()->latest()->paginate(15);
         $unreadCount = $request->user()->portalNotifications()->whereNull('leida_at')->count();
+
         return view('admin.notifications', compact('notifications', 'unreadCount'));
     }
 
     public function markNotificationsRead(Request $request)
     {
         $request->user()->portalNotifications()->whereNull('leida_at')->update(['leida_at' => now()]);
+
         return back()->with('status', 'Notificaciones marcadas como leídas.');
     }
-
 }

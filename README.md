@@ -94,7 +94,7 @@ composer analyse
 composer audit
 ```
 
-`composer lint` ejecuta Pint sobre las rutas y módulos PHP mantenidos en CI. Las pruebas deben ejecutarse en el entorno de testing configurado en `phpunit.xml`, no contra la base de datos de producción.
+`composer lint` ejecuta Pint en modo de verificación sobre todo el proyecto. `composer analyse` ejecuta Larastan en nivel 5. Las pruebas deben ejecutarse en el entorno de testing configurado en `phpunit.xml`, no contra la base de datos de producción.
 
 ## Tareas programadas
 

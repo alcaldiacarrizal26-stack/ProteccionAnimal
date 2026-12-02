@@ -17,6 +17,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run build
       - uses: shivammathur/setup-php@v2
         with:
@@ -29,8 +30,68 @@ jobs:
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
-      - run: vendor/bin/phpstan analyse --no-progress
+      - run: composer audit
+      - run: composer analyse
       - run: composer lint
       - run: php artisan test
-      - run: php -l app/Http/Controllers/CitizenPortalController.php && php -l app/Http/Controllers/DirectorPortalController.php && php -l app/Http/Controllers/AdminPortalController.php && php -l app/Http/Controllers/Auth/RegisteredUserController.php && php -l app/Http/Controllers/Auth/AuthenticatedSessionController.php
       - run: docker build --tag proteccion-animal:ci .
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: proteccion_animal_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d proteccion_animal_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: proteccion_animal_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SSLMODE: prefer
+      BACKUP_OFFSITE_DISK: ''
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_pgsql, fileinfo, zip
+          coverage: none
+      - run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: composer analyse
+      - run: composer lint
+      - run: php artisan test
+      - name: Verify PostgreSQL backup restoration
+        run: |
+          php artisan database:backup
+          BACKUP_FILE="$(find storage/app/private/PostgreSQL -type f -name '*.dump' -print -quit)"
+          test -n "$BACKUP_FILE"
+          createdb --host=127.0.0.1 --username=postgres proteccion_animal_restore
+          pg_restore --exit-on-error --no-owner --no-privileges \
+            --host=127.0.0.1 --username=postgres \
+            --dbname=proteccion_animal_restore "$BACKUP_FILE"
+          psql --host=127.0.0.1 --username=postgres \
+            --dbname=proteccion_animal_restore \
+            --tuples-only --no-align \
+            --command="SELECT to_regclass('public.migrations') IS NOT NULL" | grep -qx t

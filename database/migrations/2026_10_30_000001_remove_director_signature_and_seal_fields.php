@@ -5,7 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         $columns = ['firma_path', 'sello_path', 'nombre_firmante', 'cedula_firmante', 'articulo_legal'];

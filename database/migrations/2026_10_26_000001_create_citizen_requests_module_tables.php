@@ -5,10 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
-        if (!Schema::hasTable('request_types')) {
+        if (! Schema::hasTable('request_types')) {
             Schema::create('request_types', function (Blueprint $table) {
                 $table->id();
                 $table->string('codigo', 60)->unique();
@@ -19,7 +20,7 @@ return new class extends Migration {
             });
         }
 
-        if (!Schema::hasTable('request_statuses')) {
+        if (! Schema::hasTable('request_statuses')) {
             Schema::create('request_statuses', function (Blueprint $table) {
                 $table->id();
                 $table->string('codigo', 40)->unique();
@@ -52,7 +53,7 @@ return new class extends Migration {
             ['nombre', 'descripcion', 'es_final', 'updated_at']
         );
 
-        if (!Schema::hasTable('citizen_requests')) {
+        if (! Schema::hasTable('citizen_requests')) {
             Schema::create('citizen_requests', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -73,7 +74,7 @@ return new class extends Migration {
             });
         }
 
-        if (!Schema::hasTable('portal_notifications')) {
+        if (! Schema::hasTable('portal_notifications')) {
             Schema::create('portal_notifications', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();

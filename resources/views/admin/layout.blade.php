@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('head')
-@vite(['public/css/citizen.css', 'public/css/profile.css', 'public/css/admin.css', 'public/css/inline-migrations.css', 'public/js/app.js', 'public/js/citizen.js'])
+@section('assets')
+<x-portal-assets portal="admin" />
 @endsection
 @section('body')<div class="portal-shell admin-shell" id="portalShell">@include('common.sidebar')
 <div class="portal-main">

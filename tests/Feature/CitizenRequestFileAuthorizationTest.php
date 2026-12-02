@@ -3,56 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\CitizenRequest;
+use App\Models\RequestStatus;
+use App\Models\RequestType;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CitizenRequestFileAuthorizationTest extends TestCase
 {
+    use RefreshDatabase;
     use UsesIsolatedLocalStorage;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        foreach (['citizen_requests', 'user_roles', 'roles', 'users'] as $table) {
-            Schema::dropIfExists($table);
-        }
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-            $table->string('nombre');
-            $table->string('apellido');
-            $table->string('cedula')->unique();
-            $table->string('email')->unique();
-            $table->string('password');
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('remember_token')->nullable();
-            $table->timestamps();
-        });
-        Schema::create('roles', function (Blueprint $table): void {
-            $table->id();
-            $table->string('nombre')->unique();
-            $table->string('descripcion')->nullable();
-            $table->timestamps();
-        });
-        Schema::create('user_roles', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('user_id');
-            $table->foreignId('role_id');
-            $table->timestamps();
-            $table->unique(['user_id', 'role_id']);
-        });
-        Schema::create('citizen_requests', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('user_id');
-            $table->json('documentos')->nullable();
-            $table->timestamps();
-        });
-    }
 
     public function test_citizen_cannot_download_another_citizens_request_file(): void
     {
@@ -75,6 +37,10 @@ class CitizenRequestFileAuthorizationTest extends TestCase
         Storage::disk('local')->put('solicitudes/owner/documento.pdf', 'contenido privado');
         $request = CitizenRequest::create([
             'user_id' => $owner->id,
+            'request_type_id' => RequestType::where('codigo', 'aval_esterilizacion')->value('id'),
+            'status_id' => RequestStatus::where('codigo', 'pendiente')->value('id'),
+            'numero_solicitud' => 'SOL-2026-PRIVATE001',
+            'datos' => [],
             'documentos' => ['identidad' => 'solicitudes/owner/documento.pdf'],
         ]);
 

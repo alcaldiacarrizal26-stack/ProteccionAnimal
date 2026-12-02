@@ -73,7 +73,7 @@ class RequestController extends Controller
         $this->ensureDirector($request);
         Gate::authorize('view', $item);
         $documents = $item->documentos ?? [];
-        abort_unless(is_array($documents) && array_key_exists($key, $documents), 404);
+        abort_unless(array_key_exists($key, $documents), 404);
         $path = $documents[$key];
         abort_unless(is_string($path) && $path !== '' && Storage::disk('local')->exists($path), 404);
 

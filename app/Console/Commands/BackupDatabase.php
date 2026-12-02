@@ -1,26 +1,33 @@
 <?php
+
 namespace App\Console\Commands;
+
 use App\Services\PostgresBackupService;
 use Illuminate\Console\Command;
 use RuntimeException;
 
 class BackupDatabase extends Command
 {
-	protected $signature = 'database:backup';
-	protected $description = 'Crea una copia PostgreSQL privada en storage/app/private/PostgreSQL';
+    protected $signature = 'database:backup';
 
-	public function handle(PostgresBackupService $backups): int
-	{
-		try {
-			$path = $backups->create();
-		} catch (RuntimeException $exception) {
-			$this->error($exception->getMessage());
+    protected $description = 'Crea una copia PostgreSQL privada en storage/app/private/PostgreSQL';
 
-			return self::FAILURE;
-		}
+    public function handle(PostgresBackupService $backups): int
+    {
+        try {
+            $path = $backups->create();
+        } catch (RuntimeException $exception) {
+            $this->error($exception->getMessage());
 
-		$this->info('Copia PostgreSQL creada: '.$path);
+            return self::FAILURE;
+        }
 
-		return self::SUCCESS;
-	}
+        $offsiteDisk = config('database.backup.offsite_disk');
+        $destination = is_string($offsiteDisk) && $offsiteDisk !== ''
+            ? ' y subida a '.$offsiteDisk
+            : '';
+        $this->info('Copia PostgreSQL creada localmente'.$destination.': '.$path);
+
+        return self::SUCCESS;
+    }
 }

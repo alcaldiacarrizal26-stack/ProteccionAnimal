@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAdministrator;
+use App\Http\Middleware\EnsureCitizen;
+use App\Http\Middleware\EnsureDirector;
+use App\Http\Middleware\NormalizeEmail;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,9 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureAccountIsActive::class);
-        $middleware->append(\App\Http\Middleware\NormalizeEmail::class);
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->appendToGroup('web', EnsureAccountIsActive::class);
+        $middleware->append(NormalizeEmail::class);
+        $middleware->append(SecurityHeaders::class);
 
         $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));
 
@@ -29,9 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         }
 
         $middleware->alias([
-            'admin' => \App\Http\Middleware\EnsureAdministrator::class,
-            'director' => \App\Http\Middleware\EnsureDirector::class,
-            'citizen' => \App\Http\Middleware\EnsureCitizen::class,
+            'admin' => EnsureAdministrator::class,
+            'director' => EnsureDirector::class,
+            'citizen' => EnsureCitizen::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/p_animal.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    @vite(['public/css/app.css', 'public/css/citizen.css', 'public/css/profile.css', 'public/css/director.css', 'public/css/inline-migrations.css', 'public/js/app.js', 'public/js/citizen.js'])
+    <x-portal-assets portal="director" />
 </head>
 <body>
 <div class="portal-shell director-shell" id="portalShell">
