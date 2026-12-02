@@ -3,8 +3,8 @@
 @section('title', $title)
 
 @section('content')
-@if($page === 'soporte')<style>.support-unified .d-panel{border-radius:18px;box-shadow:0 5px 24px #20324b0a;padding:22px}.support-unified .d-form input,.support-unified .d-form select,.support-unified .d-form textarea{border-radius:10px;padding:12px;border:1px solid #dfe3ed;width:100%}.support-unified .d-form label{display:flex;flex-direction:column;gap:7px}.support-unified .d-form{gap:16px}</style><div class="support-unified">@endif
-<style>.record-number-link{font-weight:800;color:#087d70;text-decoration:none}.record-number-link:hover{text-decoration:underline}</style>
+@if($page === 'soporte')<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">.support-unified .d-panel{border-radius:18px;box-shadow:0 5px 24px #20324b0a;padding:22px}.support-unified .d-form input,.support-unified .d-form select,.support-unified .d-form textarea{border-radius:10px;padding:12px;border:1px solid #dfe3ed;width:100%}.support-unified .d-form label{display:flex;flex-direction:column;gap:7px}.support-unified .d-form{gap:16px}</style><div class="support-unified">@endif
+<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">.record-number-link{font-weight:800;color:#087d70;text-decoration:none}.record-number-link:hover{text-decoration:underline}</style>
 <div class="d-head">
     <div>
         <h1>{{ $title }}</h1>
@@ -13,7 +13,7 @@
     @if ($page === 'campanas')
         <a class="d-btn" href="{{ route('director.campanas.create') }}">＋ Nueva campaña</a>
     @elseif ($page === 'censo')
-        <div class="censo-action-wrap"><label class="sr-only" for="censo-accion">Acciones del censo</label><select id="censo-accion" class="censo-action-select" onchange="if(this.value){window.location.href=this.value}"><option value="">Acciones del censo</option><option value="{{ route('director.censo.create') }}">Registrar animal</option><option value="{{ route('director.censo.control.rabia') }}">Control integral de la rabia</option><option value="{{ route('director.censo.control.esterilizaciones') }}">Control de esterilizaciones</option><option value="{{ route('director.censo.control.veterinaria') }}">Control de atención veterinaria</option></select></div>
+        <div class="censo-action-wrap"><label class="sr-only" for="censo-accion">Acciones del censo</label><select id="censo-accion" class="censo-action-select" data-navigate-select><option value="">Acciones del censo</option><option value="{{ route('director.censo.create') }}">Registrar animal</option><option value="{{ route('director.censo.control.rabia') }}">Control integral de la rabia</option><option value="{{ route('director.censo.control.esterilizaciones') }}">Control de esterilizaciones</option><option value="{{ route('director.censo.control.veterinaria') }}">Control de atención veterinaria</option></select></div>
     @endif
 </div>
 
@@ -145,7 +145,7 @@
                     @elseif ($page === 'campanas')
                         <td>
                             @if ($item->imagen_path)
-                                <img src="{{ asset('storage/'.$item->imagen_path) }}" alt="Flyer" style="width:75px;height:55px;object-fit:cover;border-radius:7px">
+                                <img class="campaign-list-image" src="{{ asset('storage/'.$item->imagen_path) }}" alt="Flyer">
                             @else
                                 —
                             @endif
@@ -181,15 +181,15 @@
                     @endif
                 </tr>
             @empty
-                <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No hay registros para mostrar.</td></tr>
+                <tr><td class="empty-list-cell" colspan="8">No hay registros para mostrar.</td></tr>
             @endforelse
             </tbody>
         </table>
-<style>
+<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 .censo-action-wrap{display:flex;justify-content:flex-end}.censo-action-select{width:auto;max-width:245px;min-width:205px;padding:8px 30px 8px 11px;border:1px solid #b9d9c8;border-radius:9px;background:#f3fbf6;color:#285d43;font-size:13px;font-weight:600;box-shadow:none}.censo-action-select:focus{outline:2px solid #b5dfc7;outline-offset:1px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
     </div>
-    <div style="padding-top:16px">{{ $items->links() }}</div>
+    <div class="list-pagination">{{ $items->links() }}</div>
 </section>
 
 @if ($page === 'notificaciones')

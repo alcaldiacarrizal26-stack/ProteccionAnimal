@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Notificación de inspección {{ $citizenRequest->numero_solicitud }}</title>
-    <style>
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         body{font-family:Arial,sans-serif;color:#1d2939;margin:0;background:#f3f5f7}
         .sheet{max-width:850px;margin:24px auto;padding:56px;background:white;line-height:1.8;box-shadow:0 2px 12px #0001}
         .head{text-align:center;margin-bottom:36px}
@@ -15,7 +15,7 @@
     </style>
 </head>
 <body>
-    <div class="actions"><button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+    <div class="actions"><button class="btn" data-print>Imprimir / Guardar PDF</button></div>
     <main class="sheet">
         <header class="head">
             <strong>ALCALDÍA DEL MUNICIPIO CARRIZAL</strong><br>

@@ -57,7 +57,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
     <title>Solicitud {{ $citizenRequest->numero_solicitud }}</title>
-    <style>
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0;background:#eee}
         .toolbar{padding:14px;text-align:center;background:#fff;position:sticky;top:0}
         .toolbar button,.toolbar a{padding:10px 16px;border:0;border-radius:7px;background:#16a34a;color:#fff;text-decoration:none;cursor:pointer;margin:0 5px}
@@ -89,7 +89,7 @@
 </head>
 <body>
     <div class="toolbar">
-        <button onclick="window.print()">Descargar / imprimir PDF</button>
+        <button data-print>Descargar / imprimir PDF</button>
         <a href="{{ route('ciudadano.solicitudes') }}">Volver al listado</a>
         <small>En el diálogo elige “Guardar como PDF”.</small>
     </div>

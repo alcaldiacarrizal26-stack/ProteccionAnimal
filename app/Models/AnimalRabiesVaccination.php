@@ -1,10 +1,23 @@
 <?php
+
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class AnimalRabiesVaccination extends Model
 {
-    protected $fillable = ['animal_id','vaccinated_at','vaccine_name','health_entity','registered_by'];
+    protected $fillable = ['animal_id', 'vaccinated_at', 'vaccine_name', 'health_entity', 'registered_by'];
+
     protected $casts = ['vaccinated_at' => 'date'];
-    public function animal(){ return $this->belongsTo(Animal::class); }
-    public function registrar(){ return $this->belongsTo(User::class, 'registered_by'); }
+
+    public function animal(): BelongsTo
+    {
+        return $this->belongsTo(Animal::class);
+    }
+
+    public function registrar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
+    }
 }

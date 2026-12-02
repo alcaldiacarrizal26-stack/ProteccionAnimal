@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Animal;
+use App\Models\AnimalSterilization;
+use App\Models\AnimalVeterinaryAttention;
 use App\Models\CaseReport;
 use App\Models\CitizenRequest;
 use App\Models\PortalNotification;
@@ -15,9 +17,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -195,6 +199,57 @@ class CorrectionsRegressionTest extends TestCase
         $this->assertSame(1, Animal::where('user_id', $owner->id)->count());
     }
 
+    public function test_director_can_register_animal_health_records(): void
+    {
+        $this->fakeLocalStorage();
+        $director = $this->makeUser('director', 'director@example.test');
+        $owner = $this->makeUser('ciudadano', 'ciudadano@example.test');
+        $animal = Animal::create([
+            'user_id' => $owner->id,
+            'nombre' => 'Luna',
+            'especie' => 'Canino',
+            'edad_valor' => 2,
+            'edad_unidad' => 'años',
+            'sexo' => 'Hembra',
+            'peso_valor' => 12,
+            'peso_unidad' => 'kg',
+            'color' => 'Marrón',
+            'esterilizado' => false,
+            'foto_path' => '',
+            'direccion' => 'Carrizal',
+            'cedula_path' => '',
+            'residencia_path' => '',
+            'vacunas_path' => '',
+            'numero_planilla' => 'PA-2026-TEST0001',
+        ]);
+
+        $this->actingAs($director)
+            ->post(route('director.censo.esterilizaciones.store', $animal), [
+                'sterilized_at' => today()->toDateString(),
+                'comprobante' => UploadedFile::fake()->createWithContent('comprobante.pdf', "%PDF-1.4\ncomprobante"),
+            ])
+            ->assertRedirect();
+
+        $sterilization = AnimalSterilization::where('animal_id', $animal->id)->firstOrFail();
+        $this->assertTrue($animal->fresh()->esterilizado);
+        Storage::disk('local')->assertExists($sterilization->document_path);
+
+        $this->post(route('director.censo.atenciones-veterinarias.store', $animal), [
+            'attended_at' => today()->toDateString(),
+            'veterinarian' => 'Dra. Prueba',
+            'reason' => 'Consulta general',
+            'treatment' => 'Control',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('animal_veterinary_attentions', [
+            'animal_id' => $animal->id,
+            'recorded_by' => $director->id,
+            'veterinarian' => 'Dra. Prueba',
+            'document_path' => null,
+        ]);
+        $this->assertSame(1, AnimalVeterinaryAttention::where('animal_id', $animal->id)->count());
+    }
+
     public function test_legacy_users_role_column_is_dropped_after_backfilling_user_roles(): void
     {
         $this->assertFalse(Schema::hasColumn('users', 'role'), 'La migración debe eliminar users.role.');
@@ -324,9 +379,37 @@ class CorrectionsRegressionTest extends TestCase
 
     public function test_responses_include_a_content_security_policy(): void
     {
-        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+        $response = $this->get('/');
+        $csp = $response->headers->get('Content-Security-Policy');
 
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
+        $this->assertMatchesRegularExpression("/script-src [^;]*'nonce-([^']+)'/", $csp);
+        $this->assertDoesNotMatchRegularExpression("/script-src [^;]*'unsafe-inline'/", $csp);
+        $this->assertMatchesRegularExpression("/style-src [^;]*'nonce-([^']+)'/", $csp);
+        $this->assertDoesNotMatchRegularExpression("/style-src [^;]*'unsafe-inline'/", $csp);
+        $this->assertStringContainsString("style-src-attr 'none'", $csp);
+        $this->assertSame(1, preg_match("/script-src [^;]*'nonce-([^']+)'/", $csp, $nonce));
+        $nonceValue = $nonce[1] ?? '';
+        $this->assertMatchesRegularExpression(
+            '/<script\b[^>]*nonce="'.preg_quote($nonceValue, '/').'"/',
+            $response->getContent(),
+        );
+        $this->assertMatchesRegularExpression(
+            '/<meta property="csp-nonce" nonce="'.preg_quote($nonceValue, '/').'"/',
+            $response->getContent(),
+        );
+
+        foreach (File::allFiles(resource_path('views')) as $view) {
+            if (str_starts_with($view->getRelativePathname(), 'emails/')) {
+                continue;
+            }
+
+            $markup = file_get_contents($view->getPathname());
+            $this->assertIsString($markup);
+            $path = $view->getRelativePathname();
+            $this->assertDoesNotMatchRegularExpression('/\s(?:style|onclick|onchange|onsubmit)\s*=/i', $markup, $path);
+            $this->assertDoesNotMatchRegularExpression('/<style(?![^>]*\bnonce=)/i', $markup, $path);
+        }
     }
 }

@@ -3,7 +3,7 @@
 @section('title', 'Informe de gestión')
 
 @section('content')
-<style>
+<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 :root{--pa-green:#247448;--pa-green-dark:#155638;--pa-pale:#eaf4ed;--pa-gold:#d6a83b;--pa-ink:#24342b;--pa-muted:#68766d;--pa-line:#d9e4dc}
 .report-screen-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:20px}.report-period-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:14px}.report-period-form label{display:grid;gap:5px;font-size:.86rem;font-weight:700;color:#334155}.report-period-form input{padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a}.report-document{max-width:1100px;margin:0 auto;background:#fff;color:var(--pa-ink);border:1px solid #dce5de;box-shadow:0 12px 35px #163d2810;padding:clamp(18px,3vw,42px);font-family:Arial,Helvetica,sans-serif}.report-cover{display:grid;grid-template-columns:100px 1fr 100px;gap:20px;align-items:center;text-align:center;padding:22px 10px 25px;border-bottom:4px solid var(--pa-green);position:relative}.report-cover:after{content:'';position:absolute;bottom:-8px;left:0;width:100%;height:1px;background:var(--pa-gold)}.report-cover img{width:88px;height:88px;object-fit:contain;margin:auto}.report-cover .eyebrow{margin:0;color:var(--pa-green);font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem}.report-cover h1{font-size:clamp(1.5rem,3vw,2.5rem);line-height:1.12;margin:8px 0;color:var(--pa-green-dark);text-transform:uppercase}.report-cover .period{font-size:1rem;font-weight:800;margin:0}.report-cover .institution{font-size:.86rem;color:var(--pa-muted);margin:5px 0 0}.report-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.report-meta div{background:#f5f8f5;border-left:3px solid var(--pa-gold);padding:10px 12px}.report-meta small{display:block;text-transform:uppercase;letter-spacing:.06em;font-size:.68rem;font-weight:800;color:var(--pa-muted);margin-bottom:4px}.report-meta strong{font-size:.9rem}.report-section{margin:26px 0;break-inside:avoid}.report-section-title{display:flex;align-items:center;gap:12px;margin:0 0 13px;padding-bottom:9px;border-bottom:1px solid var(--pa-line);color:var(--pa-green-dark);font-size:1.05rem;text-transform:uppercase;letter-spacing:.035em}.report-section-title:before{content:'';width:7px;height:23px;background:var(--pa-green);border-radius:2px;flex:0 0 auto}.report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.report-kpi{border:1px solid var(--pa-line);border-top:4px solid var(--pa-green);padding:16px 14px;background:linear-gradient(180deg,#f8fbf8,#fff);min-height:105px}.report-kpi:nth-child(2){border-top-color:#4b8c69}.report-kpi:nth-child(3){border-top-color:var(--pa-gold)}.report-kpi:nth-child(4){border-top-color:#6b8e7b}.report-kpi span{display:block;font-size:.76rem;line-height:1.35;color:var(--pa-muted);font-weight:700;text-transform:uppercase}.report-kpi strong{display:block;font-size:2rem;color:var(--pa-green-dark);margin-top:8px}.report-note{font-size:.8rem;color:var(--pa-muted);margin:10px 0 0;line-height:1.5}.report-table-wrap{overflow-x:auto;border:1px solid var(--pa-line);border-radius:4px}.report-table-wrap table{width:100%;border-collapse:collapse;font-size:.84rem}.report-table-wrap th{background:var(--pa-green);color:#fff;text-align:left;padding:10px 11px;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}.report-table-wrap td{padding:9px 11px;border-bottom:1px solid #e7eee8;vertical-align:top}.report-table-wrap tbody tr:nth-child(even){background:#f6f9f6}.report-table-wrap tbody tr:last-child td{border-bottom:0}.report-table-wrap .empty{text-align:center;color:var(--pa-muted);font-style:italic;padding:18px}.report-two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}.report-panel{border:1px solid var(--pa-line);padding:14px;background:#fbfdfb}.report-panel h3{font-size:.9rem;color:var(--pa-green-dark);margin:0 0 12px}.report-chart-row{margin:12px 0}.report-chart-label{display:flex;justify-content:space-between;gap:10px;font-size:.84rem;margin-bottom:6px}.report-chart-label strong{color:var(--pa-green-dark)}.report-bar-track{height:9px;background:#e8eee9;border-radius:20px;overflow:hidden}.report-bar{height:100%;border-radius:20px;background:var(--pa-green)}.report-bar.negative{background:#b9574f}.report-bar.pending{background:var(--pa-gold)}.report-assessment ul{margin:0;padding-left:18px;font-size:.86rem;line-height:1.7}.report-status{display:inline-block;border-radius:20px;padding:4px 9px;font-size:.7rem;font-weight:800;background:#e4f3e8;color:#21633b;text-transform:uppercase}.report-status.pending{background:#fff2cc;color:#805d00}.report-footer{border-top:2px solid var(--pa-green);margin-top:32px;padding-top:14px;display:flex;justify-content:space-between;gap:20px;align-items:end;font-size:.8rem;color:var(--pa-muted)}.report-footer strong{display:block;color:var(--pa-ink);font-size:.9rem}.report-caption{font-size:.72rem;color:var(--pa-muted);margin:8px 0 0}
 .report-analytics-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:16px}.report-analytics-card{border:1px solid var(--pa-line);background:#fbfdfb;padding:16px;border-radius:5px;min-width:0}.report-analytics-card h3{font-size:.93rem;color:var(--pa-green-dark);margin:0 0 6px}.report-analytics-card .sub{font-size:.77rem;color:var(--pa-muted);line-height:1.45;margin:0 0 14px}.report-hbar{margin:14px 0}.report-hbar-head{display:flex;justify-content:space-between;gap:10px;font-size:.81rem;margin-bottom:6px}.report-hbar-head span{color:var(--pa-ink)}.report-hbar-head strong{color:var(--pa-green-dark);white-space:nowrap}.report-hbar-track{height:12px;background:#e8eee9;border-radius:20px;overflow:hidden}.report-hbar-fill{height:100%;min-width:0;background:var(--pa-green);border-radius:20px}.report-hbar-fill.alt{background:#d6a83b}.report-hbar-fill.blue{background:#5686a6}.report-hbar-fill.red{background:#b9574f}.report-donut-wrap{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}.report-donut{width:164px;height:164px;max-width:100%;border-radius:50%;position:relative;flex:0 0 auto}.report-donut:after{content:'';position:absolute;inset:29%;background:#fff;border-radius:50%;border:1px solid #edf1ed}.report-donut-legend{display:grid;gap:9px;min-width:145px;flex:1}.report-legend-item{display:grid;grid-template-columns:10px 1fr auto;gap:7px;align-items:center;font-size:.78rem}.report-legend-dot{width:10px;height:10px;border-radius:2px}.report-legend-item strong{white-space:nowrap;color:var(--pa-green-dark)}.report-analysis-text{margin-top:14px;padding:13px 15px;background:#f2f7f3;border-left:4px solid var(--pa-gold);font-size:.85rem;line-height:1.65}.report-analysis-text p{margin:0 0 8px}.report-analysis-text p:last-child{margin-bottom:0}.report-analysis-text strong{color:var(--pa-green-dark)}
@@ -24,7 +24,7 @@
             <button class="d-btn" type="submit">Generar informe</button>
         </form>
     </div>
-    <button class="d-btn" onclick="window.print()" type="button">Imprimir / Guardar PDF</button>
+    <button class="d-btn" data-print type="button">Imprimir / Guardar PDF</button>
 </div>
 
 <article class="report-document">
@@ -113,6 +113,19 @@
         $bestMonth = collect($monthlyActivity)->sortByDesc('value')->first();
     @endphp
 
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
+        @foreach ($activityMetrics as $index => $metric)
+            .report-activity-{{ $index }} { width: {{ $activityMaximum > 0 ? ($metric['value'] / $activityMaximum) * 100 : 0 }}%; background: {{ $metric['color'] }}; }
+        @endforeach
+        .report-donut { background: {{ $donutStyle }}; }
+        @foreach ($caseStatusMetrics as $index => $metric)
+            .report-legend-color-{{ $index }} { background: {{ $metric['color'] }}; }
+        @endforeach
+        @foreach ($monthlyActivity as $index => $month)
+            .report-month-{{ $index }} { width: {{ $monthlyMaximum > 0 ? ($month['value'] / $monthlyMaximum) * 100 : 0 }}%; }
+        @endforeach
+    </style>
+
     <section class="report-section">
         <h2 class="report-section-title">Análisis gráfico de resultados</h2>
         <p class="report-note">Los gráficos presentan tres perspectivas diferentes: comparación por área de trabajo, distribución del estado de los reportes y evolución mensual de la actividad. Las cifras corresponden a registros del sistema durante el período elegido y no equivalen necesariamente a animales únicos ni a personas beneficiadas.</p>
@@ -121,10 +134,9 @@
                 <h3>Gráfico de barras · Actividad por área</h3>
                 <p class="sub">Compara cuántos registros se generaron en cada módulo operativo.</p>
                 @foreach($activityMetrics as $metric)
-                    @php($barWidth = $activityMaximum > 0 ? ($metric['value'] / $activityMaximum) * 100 : 0)
                     <div class="report-hbar">
                         <div class="report-hbar-head"><span>{{ $metric['label'] }}</span><strong>{{ number_format($metric['value']) }}</strong></div>
-                        <div class="report-hbar-track"><div class="report-hbar-fill" style="width: {{ $barWidth }}%;background: {{ $metric['color'] }}"></div></div>
+                        <div class="report-hbar-track"><div class="report-hbar-fill report-activity-{{ $loop->index }}"></div></div>
                     </div>
                 @endforeach
             </div>
@@ -132,11 +144,11 @@
                 <h3>Gráfico de dona · Estado de reportes</h3>
                 <p class="sub">Muestra cómo se distribuyen los reportes ciudadanos según su estado registrado.</p>
                 <div class="report-donut-wrap">
-                    <div class="report-donut" style="background: {{ $donutStyle }}" role="img" aria-label="Distribución de reportes ciudadanos por estado"></div>
+                    <div class="report-donut" role="img" aria-label="Distribución de reportes ciudadanos por estado"></div>
                     <div class="report-donut-legend">
                         @foreach($caseStatusMetrics as $metric)
                             @php($metricPercent = $caseDonutTotal > 0 ? round($metric['value'] / $caseDonutTotal * 100, 1) : 0)
-                            <div class="report-legend-item"><span class="report-legend-dot" style="background: {{ $metric['color'] }}"></span><span>{{ $metric['label'] }}</span><strong>{{ number_format($metric['value']) }} · {{ $metricPercent }}%</strong></div>
+                            <div class="report-legend-item"><span class="report-legend-dot report-legend-color-{{ $loop->index }}"></span><span>{{ $metric['label'] }}</span><strong>{{ number_format($metric['value']) }} · {{ $metricPercent }}%</strong></div>
                         @endforeach
                     </div>
                 </div>
@@ -144,14 +156,13 @@
             </div>
         </div>
 
-        <div class="report-analytics-card" style="margin-top:14px">
+        <div class="report-analytics-card report-monthly-card">
             <h3>Gráfico de barras · Evolución mensual</h3>
             <p class="sub">Suma por mes las atenciones veterinarias, esterilizaciones, vacunaciones, reportes ciudadanos y campañas registradas. Permite observar variaciones en el tiempo, no solo comparar áreas.</p>
             @forelse($monthlyActivity as $month)
-                @php($monthWidth = $monthlyMaximum > 0 ? ($month['value'] / $monthlyMaximum) * 100 : 0)
                 <div class="report-hbar">
                     <div class="report-hbar-head"><span>{{ $month['label'] }}</span><strong>{{ number_format($month['value']) }}</strong></div>
-                    <div class="report-hbar-track"><div class="report-hbar-fill blue" style="width: {{ $monthWidth }}%"></div></div>
+                    <div class="report-hbar-track"><div class="report-hbar-fill blue report-month-{{ $loop->index }}"></div></div>
                 </div>
             @empty
                 <p class="report-caption">No hay meses disponibles para el período seleccionado.</p>

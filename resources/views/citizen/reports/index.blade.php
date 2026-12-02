@@ -1,7 +1,7 @@
 @extends('citizen.layout')
 @section('title', 'Reportar casos')
 @section('portal-content')
-<style>.status-pill.report-pending{background:#fff0c2;color:#8a5a00}.status-pill.report-resolved{background:#d9f7e8;color:#087443}.status-pill.report-rejected{background:#ffe0e0;color:#a32222}</style>
+<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">.status-pill.report-pending{background:#fff0c2;color:#8a5a00}.status-pill.report-resolved{background:#d9f7e8;color:#087443}.status-pill.report-rejected{background:#ffe0e0;color:#a32222}</style>
 <div class="page-heading">
     <div>
         <span class="eyebrow">PROTECCIÓN Y BIENESTAR ANIMAL</span>

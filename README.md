@@ -22,6 +22,7 @@ La aplicación no ofrece exportaciones CSV ni carga o uso de firmas o sellos ins
 2. Instala las dependencias:
    ```bash
    composer install
+   npm ci
    ```
 3. Copia `.env.example` como `.env` y configura la conexión PostgreSQL, correo SMTP y demás variables del entorno.
 4. Genera la clave de aplicación:
@@ -37,11 +38,15 @@ La aplicación no ofrece exportaciones CSV ni carga o uso de firmas o sellos ins
    ```bash
    sh scripts/dev-server.sh
    ```
-8. En otra terminal, inicia el worker de notificaciones:
+8. En otra terminal, inicia Vite para servir los recursos durante el desarrollo:
+   ```bash
+   npm run dev
+   ```
+9. En otra terminal, inicia el worker de notificaciones:
    ```bash
    sh scripts/queue-worker.sh
    ```
-9. Abre `http://127.0.0.1:8000`.
+10. Abre `http://127.0.0.1:8000`.
 
 > **Base de datos:** antes de ejecutar migraciones, confirma que `.env` apunta a la base de datos correcta. No ejecutes `migrate:fresh` ni `migrate:refresh` en una base con información que debas conservar.
 
@@ -74,6 +79,7 @@ Configura en el entorno `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_RED
 La aplicación utiliza correo para verificar direcciones y para los flujos de recuperación de contraseña y notificaciones. Configura un servidor SMTP válido en `.env` para entregar mensajes fuera del entorno local. No uses `MAIL_MAILER=log` como configuración de producción.
 
 El servidor local usa `docs/php-cli/10-upload-limits.ini` para admitir imágenes y documentos de hasta 10 MB. Si ya tenías `php artisan serve` ejecutándose, detenlo y reinícialo con `sh scripts/dev-server.sh`; las opciones de PHP se leen al iniciar el proceso. Docker aplica límites equivalentes desde `docs/php.ini`.
+La carpeta `docs/php-cli/` existe únicamente para esos ajustes del SAPI CLI; no modifica PHP-FPM ni Apache.
 
 ## Roles y autorización
 
@@ -83,11 +89,12 @@ Los roles se almacenan en `roles` y se asignan a los usuarios mediante la tabla 
 
 ```bash
 php artisan test
-vendor/bin/pint --test
+composer lint
+composer analyse
 composer audit
 ```
 
-Las pruebas deben ejecutarse en el entorno de testing configurado en `phpunit.xml`, no contra la base de datos de producción.
+`composer lint` ejecuta Pint sobre las rutas y módulos PHP mantenidos en CI. Las pruebas deben ejecutarse en el entorno de testing configurado en `phpunit.xml`, no contra la base de datos de producción.
 
 ## Tareas programadas
 
@@ -111,6 +118,8 @@ docker compose up -d queue
 La aplicación queda en `http://localhost:8000`. Compose levanta PostgreSQL, Apache/PHP y un worker de correo separado; los volúmenes `postgres-data`, `private-storage` y `public-storage` conservan base de datos y documentos. Protege y respalda también `.env`.
 
 ## Despliegue en producción
+
+Consulta la [guía de despliegue en producción](./docs/production.md) para HTTPS, proxies de confianza, backups programados, rotación de logs, monitoreo y health checks.
 
 1. Construye una imagen desde el `Dockerfile` y despliega detrás de un proxy HTTPS; configura `APP_URL` con el dominio canónico y `TRUSTED_PROXIES` solo con las IP/CIDR reales del proxy.
 2. Gestiona las variables y secretos fuera del repositorio. Usa `APP_ENV=production`, `APP_DEBUG=false`, una clave única, PostgreSQL con TLS y credenciales separadas, SMTP real y cookies seguras.

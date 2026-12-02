@@ -1,5 +1,40 @@
 document.addEventListener('DOMContentLoaded', () => {
  window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload()});
+ document.querySelectorAll('[data-print]').forEach(button=>button.addEventListener('click',()=>window.print()));
+ document.querySelector('[data-sidebar-toggle]')?.addEventListener('click',()=>document.getElementById('portalShell')?.classList.toggle('sidebar-open'));
+ document.querySelectorAll('[data-navigate-select]').forEach(select=>select.addEventListener('change',()=>{if(select.value)window.location.href=select.value}));
+ document.querySelectorAll('form[data-confirm-submit]').forEach(form=>form.addEventListener('submit',event=>{if(!window.confirm(form.dataset.confirmSubmit||''))event.preventDefault()}));
+ const rejectModal=document.getElementById('rejectModal');
+ document.querySelectorAll('[data-reject-reason]').forEach(button=>button.addEventListener('click',()=>{
+  const reason=document.getElementById('rejectText');
+  if(reason)reason.textContent=button.dataset.rejectReason||'';
+  rejectModal?.classList.add('open');
+ }));
+ document.querySelectorAll('[data-reject-close]').forEach(button=>button.addEventListener('click',()=>rejectModal?.classList.remove('open')));
+ const decisionState=document.querySelector('.d-decision-select');
+ const rejectionReason=document.getElementById('motivo-wrap');
+ const rejectionTextarea=document.getElementById('motivo-rechazo');
+ const updateRejectionReason=()=>{
+  if(!decisionState||!rejectionReason||!rejectionTextarea)return;
+  const rejected=decisionState.value==='rechazada';
+  rejectionReason.hidden=!rejected;
+  rejectionTextarea.required=rejected;
+ };
+ decisionState?.addEventListener('change',updateRejectionReason);
+ updateRejectionReason();
+ const requestType=document.getElementById('requestType');
+ requestType?.addEventListener('change',updateRequestFields);
+ function updateRequestFields(){
+  document.querySelectorAll('.request-fields').forEach(section=>{
+   const active=section.dataset.type===requestType?.value;
+   section.hidden=!active;
+   section.querySelectorAll('input,select,textarea').forEach(field=>{
+    field.disabled=!active;
+    field.required=active&&!['edificio','referencia','microchip','edad','plan_evento'].includes(field.name);
+   });
+  });
+ }
+ if(requestType)updateRequestFields();
  const menuToggle=document.querySelector('[data-menu-toggle]'); const menu=document.querySelector('[data-menu]');
  if(menuToggle&&menu) menuToggle.addEventListener('click',()=>{menu.classList.toggle('is-open');menuToggle.setAttribute('aria-expanded',menu.classList.contains('is-open')?'true':'false')});
  document.querySelectorAll('[data-password-toggle]').forEach(button=>button.addEventListener('click',()=>{const input=document.getElementById(button.dataset.passwordToggle);if(!input)return;input.type=input.type==='password'?'text':'password';button.setAttribute('aria-label',input.type==='password'?'Mostrar contraseña':'Ocultar contraseña')}));
@@ -60,15 +95,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let uploadError=form.dataset.uploadError?document.getElementById(form.dataset.uploadError):null;
   if(!uploadError){
    uploadError=document.createElement('small');
-   uploadError.className='rejection-reason';
+   uploadError.className='rejection-reason upload-error-message';
    uploadError.setAttribute('role','alert');
    uploadError.hidden=true;
-   uploadError.style.color='#ad3e35';
    form.prepend(uploadError);
   }
   let filesPrepared=false;
   let isCompressing=false;
-  uploadError.style.display='none';
 
   form.addEventListener('submit',async event=>{
    if(filesPrepared)return;
@@ -82,7 +115,6 @@ document.addEventListener('DOMContentLoaded', () => {
    if(isCompressing)return;
    isCompressing=true;
    uploadError.hidden=false;
-   uploadError.style.display='block';
    uploadError.textContent='Optimizando imágenes para facilitar la carga…';
 
    try{
@@ -122,7 +154,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if(finalBytes>maxTotalBytes)throw new Error(`El tamaño total de los archivos sigue superando ${formatMegabytes(maxTotalBytes)} MB. Reduce el tamaño de los documentos y vuelve a intentarlo.`);
     filesPrepared=true;
     uploadError.hidden=true;
-    uploadError.style.display='none';
     form.requestSubmit(event.submitter);
    }catch(error){
     const message=error instanceof Error?error.message:'';
@@ -130,7 +161,6 @@ document.addEventListener('DOMContentLoaded', () => {
      ?message
      :'No se pudieron optimizar las imágenes. Comprueba que sean válidas e inténtalo de nuevo.';
     uploadError.hidden=false;
-    uploadError.style.display='block';
    }finally{
     isCompressing=false;
    }

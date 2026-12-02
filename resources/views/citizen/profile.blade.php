@@ -69,7 +69,7 @@
                 @endforelse
                 @if (count($devices) > 1)
                     <form method="POST" action="{{ route('ciudadano.perfil.dispositivos.destroy') }}"
-                        onsubmit="return confirm('¿Cerrar las demás sesiones conectadas?')">
+                        data-confirm-submit="¿Cerrar las demás sesiones conectadas?">
                         @csrf
                         @method('DELETE')
                         <button class="btn-secondary profile-action-button" type="submit">Cerrar otras sesiones</button>

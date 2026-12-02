@@ -1,0 +1,56 @@
+.public-campaign-card{background:#fff;border:1px solid #e9edf3;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #20324b0a}
+.public-campaign-content{padding:18px}
+.public-campaign-type{display:inline-block;border-radius:20px;background:#fceaf2;color:#d94383;padding:5px 10px;font-size:11px;font-weight:700}
+.public-campaign-content h3{margin:12px 0 7px}
+.public-campaign-description{font-size:13px;color:#69768a;line-height:1.6}
+.public-campaign-meta{font-size:12px;color:#34445b}
+
+.appointment-detail,.inspection-detail{margin-top:6px;font-size:.88rem}
+.appointment-detail{color:#087f5b}
+.inspection-detail{color:#8a5a00}
+.animal-health-heading{margin-top:24px}
+.sheet-owner-heading{margin-top:34px}
+
+.database-status-note,.admin-panel-spaced{margin-top:18px}
+.admin-dashboard-card{text-decoration:none}
+.admin-dashboard-accent-0{background:#8054bb}
+.admin-dashboard-accent-1{background:#e34c91}
+.admin-dashboard-accent-2{background:#f2ad36}
+.admin-dashboard-accent-3{background:#43b7d8}
+.admin-dashboard-accent-4{background:#38c976}
+.admin-dashboard-accent-5{background:#ed884c}
+.admin-role-accent{background:#8054bb}
+.support-ticket-panel{margin-bottom:16px}
+.support-ticket-answer{background:#f5f1fb;border-radius:12px;padding:12px;margin:10px 0}
+.support-ticket-response{width:100%;display:block;margin:8px 0}
+.user-edit-details{margin-top:8px}
+.user-edit-summary{cursor:pointer;color:#8054bb}
+.user-edit-form{min-width:220px;display:grid;gap:8px;margin-top:8px}
+.user-state-form{margin-top:8px}
+
+.request-document-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.evidence-kv{display:block}
+.report-evidence-grid{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.report-evidence-image{width:180px;height:140px;object-fit:cover;border-radius:10px;border:1px solid #ddd}
+.citizen-data-heading{margin-top:22px}
+.detail-divider{margin:20px 0;border:0;border-top:1px solid #ddd}
+.inspection-schedule-form,.appointment-schedule-form{display:grid;gap:10px}
+.inspection-schedule-form{margin:12px 0 18px}
+.appointment-schedule-form{margin-top:18px}
+.rejection-reason-wrap{margin-top:12px}
+.rejection-reason-wrap .full-width{display:block;width:100%}
+.decision-submit{margin-top:14px}
+.animal-detail-photo{width:100%;max-width:340px;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:15px}
+.campaign-list-image{width:75px;height:55px;object-fit:cover;border-radius:7px}
+.empty-list-cell{text-align:center;padding:30px;color:var(--muted)}
+.list-pagination{padding-top:16px}
+
+.d-stat-tone-0{--tone:#38c976;--tint:#38c976}
+.d-stat-tone-1{--tone:#ffbd3d;--tint:#ffbd3d}
+.d-stat-tone-2{--tone:#42b7d9;--tint:#42b7d9}
+.d-stat-tone-3{--tone:#8054bb;--tint:#8054bb}
+.director-dashboard-grid{grid-template-columns:1.2fr .8fr}
+.dashboard-view-all{float:right;padding:7px 10px}
+.report-monthly-card{margin-top:14px}
+.upload-error-message{color:#ad3e35}
+.search-message{padding:12px;font-size:12px}

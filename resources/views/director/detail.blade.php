@@ -28,18 +28,18 @@
                 </div>
             @endforeach
             @if ($item->documentos)
-                <div class="d-kv"><span>Documentos adjuntos</span><b>{{ count($item->documentos) }} archivo(s) recibido(s)<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">@foreach ($item->documentos as $key => $path)<a class="d-btn secondary" target="_blank" rel="noopener noreferrer" href="{{ route('director.solicitudes.archivo', [$item, $key]) }}">Ver {{ ucfirst(str_replace('_',' ',$key)) }} ↗</a>@endforeach</div></b></div>
+                <div class="d-kv"><span>Documentos adjuntos</span><b>{{ count($item->documentos) }} archivo(s) recibido(s)<div class="request-document-links">@foreach ($item->documentos as $key => $path)<a class="d-btn secondary" target="_blank" rel="noopener noreferrer" href="{{ route('director.solicitudes.archivo', [$item, $key]) }}">Ver {{ ucfirst(str_replace('_',' ',$key)) }} ↗</a>@endforeach</div></b></div>
             @endif
         @else
             <div class="d-kv"><span>Tipo de reporte</span><b>{{ $item->tipo }}</b></div>
             <div class="d-kv"><span>Número</span><b>{{ $item->numero_reporte }}</b></div>
             <div class="d-kv"><span>Ubicación</span><b>{{ $item->ubicacion }}</b></div>
             <div class="d-kv"><span>Descripción</span><b>{{ $item->descripcion }}</b></div>
-            @if($item->evidencias)<div class="d-kv" style="display:block"><span>Evidencia fotográfica ({{ count($item->evidencias) }})</span><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">@foreach($item->evidencias as $index => $photo)<a href="{{ route('director.reportes.evidencia', [$item, $index]) }}" target="_blank" rel="noopener noreferrer"><img src="{{ route('director.reportes.evidencia', [$item, $index]) }}" alt="Evidencia del reporte" loading="lazy" style="width:180px;height:140px;object-fit:cover;border-radius:10px;border:1px solid #ddd"></a>@endforeach</div></div>@endif
+            @if($item->evidencias)<div class="d-kv evidence-kv"><span>Evidencia fotográfica ({{ count($item->evidencias) }})</span><div class="report-evidence-grid">@foreach($item->evidencias as $index => $photo)<a href="{{ route('director.reportes.evidencia', [$item, $index]) }}" target="_blank" rel="noopener noreferrer"><img class="report-evidence-image" src="{{ route('director.reportes.evidencia', [$item, $index]) }}" alt="Evidencia del reporte" loading="lazy"></a>@endforeach</div></div>@endif
             <div class="d-kv"><span>Estado actual</span><b><span class="d-pill {{ $item->estado }}">{{ ucfirst($item->estado) }}</span></b></div>
         @endif
 
-        <h2 style="margin-top:22px">Datos del ciudadano</h2>
+        <h2 class="citizen-data-heading">Datos del ciudadano</h2>
         <div class="d-kv"><span>Nombre</span><b>{{ $item->user?->nombre }} {{ $item->user?->apellido }}</b></div>
         <div class="d-kv"><span>Teléfono</span><b>{{ $item->user?->telefono ?: 'No registrado' }}</b></div>
         <div class="d-kv"><span>Cédula</span><b>{{ $item->user?->cedula ?: 'No registrada' }}</b></div>
@@ -59,15 +59,15 @@
                     <option value="aprobada" @selected(old('estado', $item->estado) === 'aprobada')>Aprobada</option>
                     <option value="rechazada" @selected(old('estado', $item->estado) === 'rechazada')>Rechazada</option>
                 </select>
-                <div id="motivo-wrap" style="display:none;margin-top:12px"><label for="motivo-rechazo">Motivo del rechazo *</label><textarea id="motivo-rechazo" name="motivo_rechazo" rows="4" maxlength="2000" style="display:block;width:100%">{{ old('motivo_rechazo', $item->motivo_rechazo) }}</textarea></div>
-                <button class="d-btn" type="submit" style="margin-top:14px">Guardar decisión</button>
+                <div id="motivo-wrap" class="rejection-reason-wrap" hidden><label for="motivo-rechazo">Motivo del rechazo *</label><textarea id="motivo-rechazo" name="motivo_rechazo" rows="4" maxlength="2000" class="full-width">{{ old('motivo_rechazo', $item->motivo_rechazo) }}</textarea></div>
+                <button class="d-btn decision-submit" type="submit">Guardar decisión</button>
             </form>
             @if ($item->estado === 'aprobada')
-                <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+                <hr class="detail-divider">
                 <h3>Agenda de inspección y cita</h3>
                 @if ($item->tipo === 'establecimiento_comercial')
                     <p class="muted">Primero agenda la inspección del local. Después de realizarla, márcala como realizada para habilitar la cita del ciudadano.</p>
-                    <form method="POST" action="{{ route('director.solicitudes.agenda',$item) }}" style="display:grid;gap:10px;margin:12px 0 18px">
+                    <form method="POST" action="{{ route('director.solicitudes.agenda',$item) }}" class="inspection-schedule-form">
                         @csrf<input type="hidden" name="action" value="inspeccion">
                         <label for="fecha_inspeccion">Fecha de inspección del local</label><input id="fecha_inspeccion" type="date" name="fecha_inspeccion" min="{{ now()->format('Y-m-d') }}" value="{{ data_get($item->datos,'fecha_inspeccion') }}" required>
                         <label for="hora_inspeccion">Hora de inspección</label><input id="hora_inspeccion" type="time" name="hora_inspeccion" value="{{ data_get($item->datos,'hora_inspeccion') }}" required>
@@ -79,7 +79,7 @@
                     @endif
                 @endif
                 @if ($item->tipo !== 'establecimiento_comercial' || data_get($item->datos,'inspeccion_realizada') === true)
-                    <form method="POST" action="{{ route('director.solicitudes.agenda',$item) }}" style="display:grid;gap:10px;margin-top:18px">
+                    <form method="POST" action="{{ route('director.solicitudes.agenda',$item) }}" class="appointment-schedule-form">
                         @csrf<input type="hidden" name="action" value="cita"><h4>Programar cita del ciudadano</h4>
                         <label for="fecha_cita">Fecha de la cita</label><input id="fecha_cita" type="date" name="fecha_cita" min="{{ now()->format('Y-m-d') }}" value="{{ data_get($item->datos,'fecha_cita') }}" required>
                         <label for="hora_cita">Hora de la cita</label><input id="hora_cita" type="time" name="hora_cita" value="{{ data_get($item->datos,'hora_cita') }}" required>
@@ -87,7 +87,7 @@
                     </form>
                 @else<p class="muted">La cita se habilitará después de marcar la inspección como realizada.</p>@endif
                 @if(data_get($item->datos,'fecha_cita') && data_get($item->datos,'hora_cita'))<p><strong>Cita agendada:</strong> {{ \Illuminate\Support\Carbon::parse(data_get($item->datos,'fecha_cita'))->format('d/m/Y') }} · {{ data_get($item->datos,'hora_cita') }}</p>@endif
-                <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+                <hr class="detail-divider">
                 @if ($item->tipo === 'inspeccion_local')
                     @if ($item->fecha_inspeccion && $item->hora_inspeccion)<a class="d-btn secondary" target="_blank" rel="noopener noreferrer" href="{{ route('director.solicitudes.inspeccion-avala', $item) }}">Ver notificación de inspección ↗</a>@else<p class="muted">La notificación estará disponible cuando se registren la fecha y hora de inspección.</p>@endif
                 
@@ -103,12 +103,11 @@
                     <option value="resuelto" @selected(old('estado', $item->estado) === 'resuelto')>Resuelto</option>
                     <option value="rechazada" @selected(old('estado', $item->estado) === 'rechazada')>Rechazado</option>
                 </select>
-                <div id="motivo-wrap" style="display:none;margin-top:12px"><label for="motivo-rechazo">Motivo del rechazo *</label><textarea id="motivo-rechazo" name="motivo_rechazo" rows="4" maxlength="2000" style="display:block;width:100%">{{ old('motivo_rechazo', $item->motivo_rechazo) }}</textarea></div>
-                <button class="d-btn" type="submit" style="margin-top:14px">Guardar decisión</button>
+                <div id="motivo-wrap" class="rejection-reason-wrap" hidden><label for="motivo-rechazo">Motivo del rechazo *</label><textarea id="motivo-rechazo" name="motivo_rechazo" rows="4" maxlength="2000" class="full-width">{{ old('motivo_rechazo', $item->motivo_rechazo) }}</textarea></div>
+                <button class="d-btn decision-submit" type="submit">Guardar decisión</button>
             </form>
-            <hr style="margin:20px 0;border:0;border-top:1px solid #ddd">
+            <hr class="detail-divider">
         @endif
-        <script>(function(){const state=document.getElementById('estado'),motivo=document.getElementById('motivo-wrap'),textarea=document.getElementById('motivo-rechazo');function update(){if(!state||!motivo||!textarea)return;const rejected=state.value==='rechazada';motivo.style.display=rejected?'block':'none';textarea.required=rejected;}if(state){state.addEventListener('change',update);update();}})();</script>
     </aside>
 </div>
 @endsection

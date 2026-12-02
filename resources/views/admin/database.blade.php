@@ -24,7 +24,7 @@
 	</form>
 </section>
 
-<section class="admin-panel" style="margin-top:18px">
+<section class="admin-panel database-status-note">
 	<h2>Copias existentes</h2>
 	<div class="admin-table-wrap">
 		<table class="admin-table">

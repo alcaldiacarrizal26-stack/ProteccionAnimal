@@ -3,18 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSupportTicketRequest;
-use App\Http\Requests\UpdatePortalEmailRequest;
-use App\Http\Requests\UpdatePortalPasswordRequest;
 use App\Models\Campaign;
-use App\Models\PortalNotification;
 use App\Models\SupportTicket;
-use App\Notifications\EmailChangedNotification;
-use App\Notifications\PasswordChangedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -46,6 +39,7 @@ class CitizenPortalController extends Controller
     public function support(Request $request): View
     {
         $this->ensureCitizen($request);
+        Gate::authorize('viewAny', SupportTicket::class);
         $tickets = $request->user()->supportTickets()->latest()->paginate(6);
 
         return view('citizen.support', compact('tickets'));
@@ -53,6 +47,7 @@ class CitizenPortalController extends Controller
 
     public function storeSupport(StoreSupportTicketRequest $request): RedirectResponse
     {
+        Gate::authorize('create', SupportTicket::class);
         $data = $request->validated();
         $ticket = SupportTicket::create([
             'user_id' => $request->user()->id,
@@ -80,85 +75,6 @@ class CitizenPortalController extends Controller
         $request->user()->portalNotifications()->whereNull('leida_at')->update(['leida_at' => now()]);
 
         return back()->with('status', 'Todas las notificaciones fueron marcadas como leídas.');
-    }
-
-    public function profile(Request $request): View
-    {
-        $this->ensureCitizen($request);
-        $devices = Schema::hasTable('sessions')
-            ? DB::table('sessions')
-                ->where('user_id', $request->user()->id)
-                ->orderByDesc('last_activity')
-                ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
-            : collect();
-        $currentSessionId = $request->session()->getId();
-
-        return view('citizen.profile', compact('devices', 'currentSessionId'));
-    }
-
-    public function revokeOtherSessions(Request $request): RedirectResponse
-    {
-        $this->ensureCitizen($request);
-        abort_unless(config('session.driver') === 'database' && Schema::hasTable('sessions'), 409, 'La gestión de sesiones no está disponible.');
-
-        $closed = DB::table('sessions')
-            ->where('user_id', $request->user()->id)
-            ->where('id', '!=', $request->session()->getId())
-            ->delete();
-
-        return back()->with('status', $closed
-            ? 'Se cerraron las demás sesiones conectadas.'
-            : 'No había otras sesiones conectadas.');
-    }
-
-    public function updateEmail(UpdatePortalEmailRequest $request): RedirectResponse
-    {
-        $data = $request->validated();
-        $user = $request->user();
-        $oldEmail = $user->email;
-        $user->email = $data['email'];
-        $user->email_verified_at = null;
-        $user->save();
-        $user->sendEmailVerificationNotification();
-
-        try {
-            Notification::route('mail', $oldEmail)
-                ->notify(new EmailChangedNotification($data['email']));
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
-
-        PortalNotification::create([
-            'user_id' => $user->id,
-            'titulo' => 'Correo actualizado',
-            'mensaje' => 'Tu correo fue cambiado. Verifica la nueva dirección para volver a usar el panel.',
-            'tipo' => 'seguridad',
-        ]);
-
-        return redirect()->route('verification.notice')
-            ->with('status', 'Correo actualizado. Confirma el nuevo correo para volver a usar el panel.');
-    }
-
-    public function updatePassword(UpdatePortalPasswordRequest $request): RedirectResponse
-    {
-        $data = $request->validated();
-        $user = $request->user();
-        $user->password = $data['password'];
-        $user->save();
-        PortalNotification::create([
-            'user_id' => $user->id,
-            'titulo' => 'Contraseña actualizada',
-            'mensaje' => 'La contraseña de tu cuenta se cambió correctamente.',
-            'tipo' => 'seguridad',
-        ]);
-
-        try {
-            $user->notify(new PasswordChangedNotification);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
-
-        return back()->with('status', 'Contraseña actualizada correctamente.');
     }
 
     public function search(Request $request)

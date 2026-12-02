@@ -38,9 +38,9 @@
                     <td>@if($user->deactivated_at)<span class="admin-badge"><span aria-hidden="true">●</span> Desactivada</span>@elseif($onlineUserIds->contains($user->id))<span class="admin-badge good"><span aria-hidden="true">●</span> En línea</span>@else<span class="admin-badge"><span aria-hidden="true">●</span> Desconectado</span>@endif</td>
                     <td>
                         {{ $user->created_at?->format('d/m/Y') }}
-                        <details style="margin-top:8px">
-                            <summary style="cursor:pointer;color:#8054bb">Editar usuario</summary>
-                            <form method="POST" action="{{ route('admin.usuarios.update', $user) }}" style="min-width:220px;display:grid;gap:8px;margin-top:8px">
+                        <details class="user-edit-details">
+                            <summary class="user-edit-summary">Editar usuario</summary>
+                            <form method="POST" action="{{ route('admin.usuarios.update', $user) }}" class="user-edit-form">
                                 @csrf
                                 @method('PATCH')
                                 <input name="nombre" value="{{ $user->nombre }}" maxlength="80" required aria-label="Nombre">
@@ -54,7 +54,7 @@
                                 <button class="admin-btn" type="submit">Guardar cambios</button>
                             </form>
                             @if ($user->id !== auth()->id())
-                                <form method="POST" action="{{ route('admin.usuarios.estado', $user) }}" style="margin-top:8px">
+                                <form method="POST" action="{{ route('admin.usuarios.estado', $user) }}" class="user-state-form">
                                     @csrf
                                     @method('PATCH')
                                     <button class="admin-btn alt" type="submit">{{ $user->deactivated_at ? 'Reactivar cuenta' : 'Desactivar cuenta' }}</button>

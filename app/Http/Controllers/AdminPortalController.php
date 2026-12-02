@@ -7,57 +7,27 @@ use App\Models\CaseReport;
 use App\Models\Campaign;
 use App\Models\CitizenRequest;
 use App\Models\PortalNotification;
-use App\Models\Role;
 use App\Models\SupportTicket;
 use App\Models\User;
-use App\Http\Requests\AdminReplyTicketRequest;
-use App\Http\Requests\AdminStoreUserRequest;
 use App\Http\Requests\AdminUpdateProfileRequest;
-use App\Http\Requests\AdminUpdateUserRequest;
-use App\Services\PostgresBackupService;
-use Illuminate\Auth\Events\Registered;
+use App\Services\AdminAuditLogger;
+use App\Services\DatabaseStatusService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 
 class AdminPortalController extends Controller
 {
-    public function createUser()
-    {
-        return view('admin.user-form');
-    }
-
-    public function storeUser(AdminStoreUserRequest $request)
-    {
-        $data = $request->validated();
-
-        $role = Role::query()->firstOrCreate(['nombre' => $data['role']]);
-        $user = User::create([
-            'nombre' => trim($data['nombre']),
-            'apellido' => trim($data['apellido']),
-            'cedula' => $data['tipo_cedula'].'-'.$data['numero_cedula'],
-            'email' => $data['email'],
-            'telefono' => $data['telefono'],
-            'password' => $data['password'],
-        ]);
-        $user->roles()->sync([$role->id]);
-
-        event(new Registered($user));
-        $this->writeAudit('usuario_creado', 'Usuario #'.$user->id.'; rol='.$data['role']);
-
-        return redirect()->route('admin.usuarios')->with('status', 'Usuario creado correctamente.');
-    }
-
     public function profile(Request $request)
     {
+        Gate::authorize('view', $request->user());
+
         return view('admin.profile', ['user' => $request->user()]);
     }
 
-    public function updateProfile(AdminUpdateProfileRequest $request)
+    public function updateProfile(AdminUpdateProfileRequest $request, AdminAuditLogger $auditLogger)
     {
+        Gate::authorize('update', $request->user());
         $data = $request->validated();
 
         $user = $request->user();
@@ -70,22 +40,12 @@ class AdminPortalController extends Controller
             $user->password = $data['password'];
         }
         $user->save();
-        $this->writeAudit('perfil_actualizado', 'Perfil administrativo actualizado.');
+        $auditLogger->record($request, 'perfil_actualizado', 'Perfil administrativo actualizado.');
 
         return back()->with('status', 'Perfil actualizado correctamente.');
     }
 
-    private function writeAudit(string $action, string $detail = ''): void
-    {
-        if (Schema::hasTable('admin_audits')) {
-            DB::table('admin_audits')->insert([
-                'user_id' => auth()->id(), 'action' => $action, 'detail' => $detail,
-                'ip' => request()->ip(), 'created_at' => now(), 'updated_at' => now(),
-            ]);
-        }
-    }
-
-    public function dashboard()
+    public function dashboard(DatabaseStatusService $databaseStatus)
     {
         $pendingRequests = CitizenRequest::whereHas('requestStatus', fn (Builder $q) => $q->where('codigo', 'pendiente'))->count();
         $pendingReports = CaseReport::whereIn('estado', ['pendiente', 'en_revision'])->count();
@@ -99,7 +59,7 @@ class AdminPortalController extends Controller
             'recentUsers' => User::with('roles')->latest()->take(6)->get(),
             'recentRequests' => CitizenRequest::with(['user', 'requestType', 'requestStatus'])->latest()->take(6)->get(),
             'recentReports' => CaseReport::with('user')->latest()->take(5)->get(),
-            'db' => $this->dbStatus(),
+            'db' => $databaseStatus->current(),
         ]);
     }
 
@@ -159,82 +119,6 @@ class AdminPortalController extends Controller
         return response()->json(array_slice($results, 0, 12));
     }
 
-    private function dbStatus(): array
-    {
-        try {
-            DB::select('SELECT 1');
-            $connection = config('database.default');
-            $recent = collect(Storage::disk('local')->files('PostgreSQL'))
-                ->map(fn ($file) => Storage::disk('local')->lastModified($file))->max();
-            $state = (!$recent || $recent < now()->subDays(2)->timestamp) ? 'preventivo' : 'estable';
-            return ['state' => $state, 'connection' => $connection,
-                'message' => $state === 'estable' ? 'Conexión verificada y existe una copia reciente.' : 'Conexión disponible; se recomienda crear o verificar una copia reciente.'];
-        } catch (\Throwable $e) {
-            return ['state' => 'peligro', 'connection' => config('database.default'), 'message' => 'No fue posible comprobar la conexión.'];
-        }
-    }
-
-    public function users(Request $request)
-    {
-        $query = User::with('roles');
-        if ($request->filled('q')) {
-            $term = '%'.$request->query('q').'%';
-            $query->where(fn ($q) => $q->where('nombre', 'like', $term)->orWhere('apellido', 'like', $term)
-                ->orWhere('email', 'like', $term)->orWhere('cedula', 'like', $term));
-        }
-        if ($request->filled('role')) {
-            $role = $request->query('role');
-            $query->whereHas('roles', fn ($r) => $r->where('nombre', $role));
-        }
-        $users = $query->latest()->paginate(15)->withQueryString();
-        $onlineUserIds = collect();
-        if (config('session.driver') === 'database' && Schema::hasTable(config('session.table', 'sessions'))) {
-            $onlineUserIds = DB::table(config('session.table', 'sessions'))
-                ->whereNotNull('user_id')
-                ->where('last_activity', '>=', now()->subMinutes(5)->timestamp)
-                ->whereIn('user_id', $users->getCollection()->pluck('id'))
-                ->pluck('user_id')->unique();
-        }
-        return view('admin.users-index', compact('users', 'onlineUserIds'));
-    }
-
-    public function updateUser(AdminUpdateUserRequest $request, User $user)
-    {
-        $data = $request->validated();
-        if ($user->id === auth()->id() && $data['role'] !== 'administrador') {
-            return back()->withErrors(['role' => 'No puedes quitarte tu propio rol de administrador.']);
-        }
-        $role = Role::query()->firstOrCreate(['nombre' => $data['role']]);
-        $user->fill(['nombre' => trim($data['nombre']), 'apellido' => trim($data['apellido']), 'telefono' => $data['telefono'] ?? null])->save();
-        $user->roles()->sync([$role->id]);
-        $this->writeAudit('usuario_actualizado', 'Usuario #'.$user->id.'; rol='.$data['role']);
-        return back()->with('status', 'Usuario actualizado correctamente.');
-    }
-
-    public function toggleUserStatus(Request $request, User $user)
-    {
-        if ($user->id === auth()->id()) {
-            return back()->withErrors(['role' => 'No puedes desactivar tu propia cuenta.']);
-        }
-        $deactivate = $user->deactivated_at === null;
-        $user->forceFill(['deactivated_at' => $deactivate ? now() : null])->save();
-        if ($deactivate && config('session.driver') === 'database' && Schema::hasTable(config('session.table', 'sessions'))) {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-        }
-        $this->writeAudit($deactivate ? 'usuario_desactivado' : 'usuario_reactivado', 'Usuario #'.$user->id);
-
-        return back()->with('status', $deactivate ? 'Cuenta desactivada.' : 'Cuenta reactivada.');
-    }
-
-    public function roles()
-    {
-        return view('admin.roles', ['roles' => [
-            ['key' => 'administrador', 'name' => 'Administrador', 'description' => 'Control de usuarios, permisos, auditoría y copias de seguridad.'],
-            ['key' => 'director', 'name' => 'Director', 'description' => 'Gestiona solicitudes, reportes, campañas, censo y soporte.'],
-            ['key' => 'ciudadano', 'name' => 'Ciudadano', 'description' => 'Registra animales, solicitudes, reportes y tickets de soporte.'],
-        ]]);
-    }
-
     public function requests(Request $request)
     {
         $query = CitizenRequest::with(['user', 'requestType', 'requestStatus']);
@@ -261,64 +145,6 @@ class AdminPortalController extends Controller
         return view('admin.reports', ['items' => $query->latest()->paginate(15)->withQueryString()]);
     }
 
-    public function activityAudit(Request $request)
-    {
-        if (Schema::hasTable('admin_audits')) {
-            $query = DB::table('admin_audits')->leftJoin('users', 'users.id', '=', 'admin_audits.user_id')
-                ->select('admin_audits.*', 'users.nombre', 'users.apellido');
-            if ($request->filled('q')) {
-                $term = '%'.$request->query('q').'%';
-                $query->where(fn ($builder) => $builder->where('action', 'like', $term)->orWhere('detail', 'like', $term));
-            }
-            $items = $query->latest('admin_audits.created_at')->paginate(25)->withQueryString();
-        } else {
-            $items = new LengthAwarePaginator([], 0, 25, 1, ['path' => $request->url(), 'query' => $request->query()]);
-        }
-        return view('admin.activity-audit', [
-            'items' => $items,
-            'recentUsers' => User::with('roles')->latest()->take(8)->get(),
-            'recentRequests' => CitizenRequest::with(['requestType', 'requestStatus'])->latest()->take(8)->get(),
-            'recentReports' => CaseReport::latest()->take(8)->get(),
-            'recentTickets' => SupportTicket::latest()->take(8)->get(),
-        ]);
-    }
-
-    public function database()
-    {
-        $backups = collect(Storage::disk('local')->files('PostgreSQL'))
-            ->filter(fn ($file) => str_ends_with(strtolower($file), '.dump'))
-            ->sortDesc()->take(20)->values();
-        return view('admin.database', ['db' => $this->dbStatus(), 'backups' => $backups]);
-    }
-
-    public function downloadBackup(string $filename)
-    {
-        abort_unless($filename === basename($filename) && preg_match('/^proteccion-animal-[0-9]{8}-[0-9]{6}-[a-f0-9]+\.dump$/i', $filename), 404);
-        $path = 'PostgreSQL/'.$filename;
-        abort_unless(Storage::disk('local')->exists($path), 404);
-        $this->writeAudit('copia_seguridad_descargada', $filename);
-        return Storage::disk('local')->download($path, $filename, ['Content-Type' => 'application/octet-stream']);
-    }
-
-    public function backup(PostgresBackupService $backups)
-    {
-        try { $path = $backups->create(); }
-        catch (\RuntimeException $exception) { return back()->withErrors(['backup' => $exception->getMessage()]); }
-        $this->writeAudit('copia_seguridad_creada', $path);
-        return back()->with('status', 'Copia PostgreSQL creada en /'.$path);
-    }
-
-    public function tickets(Request $request)
-    {
-        $query = SupportTicket::with('user');
-        if ($request->filled('estado')) $query->where('estado', $request->query('estado'));
-        if ($request->filled('q')) {
-            $term = '%'.$request->query('q').'%';
-            $query->where(fn ($q) => $q->where('numero_ticket', 'like', $term)->orWhere('asunto', 'like', $term));
-        }
-        return view('admin.tickets', ['items' => $query->latest()->paginate(15)->withQueryString()]);
-    }
-
     public function notifications(Request $request)
     {
         $notifications = $request->user()->portalNotifications()->latest()->paginate(15);
@@ -330,21 +156,6 @@ class AdminPortalController extends Controller
     {
         $request->user()->portalNotifications()->whereNull('leida_at')->update(['leida_at' => now()]);
         return back()->with('status', 'Notificaciones marcadas como leídas.');
-    }
-
-    public function replyTicket(AdminReplyTicketRequest $request, SupportTicket $ticket)
-    {
-        $data = $request->validated();
-        if (Schema::hasColumn('support_tickets', 'respuesta')) $ticket->respuesta = $data['respuesta'];
-        $ticket->estado = $data['estado'];
-        $ticket->save();
-        PortalNotification::create([
-            'user_id' => $ticket->user_id, 'titulo' => 'Actualización de soporte',
-            'mensaje' => 'Tu ticket '.$ticket->numero_ticket.' recibió una respuesta.',
-            'tipo' => 'soporte', 'url' => route('ciudadano.soporte'),
-        ]);
-        $this->writeAudit('ticket_respondido', $ticket->numero_ticket);
-        return back()->with('status', 'Respuesta guardada y notificación enviada.');
     }
 
 }

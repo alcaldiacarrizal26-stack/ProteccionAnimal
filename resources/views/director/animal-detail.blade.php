@@ -15,7 +15,7 @@
     <section class="d-panel">
         <h2>{{ $animal->nombre }}</h2>
         @if ($animal->foto_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($animal->foto_path))
-            <img src="{{ route('director.censo.foto', $animal) }}" alt="Foto de {{ $animal->nombre }}" style="width:100%;max-width:340px;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:15px">
+            <img class="animal-detail-photo" src="{{ route('director.censo.foto', $animal) }}" alt="Foto de {{ $animal->nombre }}">
         @endif
         @foreach (['especie' => 'Especie', 'sexo' => 'Sexo', 'edad_valor' => 'Edad', 'peso_valor' => 'Peso', 'color' => 'Color', 'patologias' => 'Patologías', 'direccion' => 'Dirección / sector', 'numero_planilla' => 'Número de registro'] as $key => $label)
             <div class="d-kv">

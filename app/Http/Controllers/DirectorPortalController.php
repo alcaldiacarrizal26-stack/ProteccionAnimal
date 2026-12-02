@@ -3,19 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSupportTicketRequest;
-use App\Http\Requests\UpdatePortalEmailRequest;
-use App\Http\Requests\UpdatePortalPasswordRequest;
 use App\Models\Animal;
 use App\Models\Campaign;
 use App\Models\CaseReport;
 use App\Models\CitizenRequest;
 use App\Models\PortalNotification;
 use App\Models\SupportTicket;
-use App\Notifications\EmailChangedNotification;
-use App\Notifications\PasswordChangedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -106,6 +102,7 @@ class DirectorPortalController extends Controller
     public function support(Request $request): View
     {
         $this->ensureDirector($request);
+        Gate::authorize('viewAny', SupportTicket::class);
         $items = SupportTicket::with('user')->latest()->paginate(12);
 
         return view('director.support', compact('items'));
@@ -114,6 +111,7 @@ class DirectorPortalController extends Controller
     public function storeSupport(StoreSupportTicketRequest $request): RedirectResponse
     {
         $this->ensureDirector($request);
+        Gate::authorize('create', SupportTicket::class);
         $data = $request->validated();
         $ticket = SupportTicket::create([
             'user_id' => $request->user()->id,
@@ -123,52 +121,6 @@ class DirectorPortalController extends Controller
         ]);
 
         return redirect()->route('director.soporte')->with('status', 'Ticket '.$ticket->numero_ticket.' creado correctamente.');
-    }
-
-    public function profile(Request $request): View
-    {
-        $this->ensureDirector($request);
-
-        return view('director.profile');
-    }
-
-    public function updateEmail(UpdatePortalEmailRequest $request): RedirectResponse
-    {
-        $this->ensureDirector($request);
-        $data = $request->validated();
-        $user = $request->user();
-        $oldEmail = $user->email;
-        $user->email = $data['email'];
-        $user->email_verified_at = null;
-        $user->save();
-        $user->sendEmailVerificationNotification();
-
-        try {
-            Notification::route('mail', $oldEmail)
-                ->notify(new EmailChangedNotification($data['email']));
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
-
-        return redirect()->route('verification.notice')
-            ->with('status', 'Correo actualizado. Confirma el nuevo correo para volver a usar el panel.');
-    }
-
-    public function updatePassword(UpdatePortalPasswordRequest $request): RedirectResponse
-    {
-        $this->ensureDirector($request);
-        $data = $request->validated();
-        $user = $request->user();
-        $user->password = $data['password'];
-        $user->save();
-
-        try {
-            $user->notify(new PasswordChangedNotification);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
-
-        return back()->with('status', 'Contraseña actualizada correctamente.');
     }
 
     public function notifications(Request $request): View

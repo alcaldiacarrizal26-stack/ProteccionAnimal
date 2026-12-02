@@ -1,3 +1,13 @@
+FROM node:24-alpine AS assets
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY vite.config.js ./
+COPY public/css ./public/css
+COPY public/js ./public/js
+RUN npm run build
+
 FROM php:8.5-apache
 
 RUN apt-get update \
@@ -16,6 +26,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
 
 COPY --chown=www-data:www-data . .
+COPY --from=assets /app/public/build /var/www/html/public/build
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && ln -s /var/www/html/storage/app/public /var/www/html/public/storage \
     && chown -R www-data:www-data storage bootstrap/cache

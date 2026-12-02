@@ -38,7 +38,7 @@
             <a target="_blank" rel="noopener" href="{{ route('ciudadano.animales.archivo', [$animal, 'residencia']) }}">▧ Constancia de residencia <span>Ver archivo ↗</span></a>
             <a target="_blank" rel="noopener" href="{{ route('ciudadano.animales.archivo', [$animal, 'vacunas']) }}">▧ Constancia de vacunas <span>Ver archivo ↗</span></a>
         </div>
-        <h2 style="margin-top:24px">Historial de salud</h2>
+        <h2 class="animal-health-heading">Historial de salud</h2>
         @forelse ($records as $record)
             <article class="medical-record">
                 <div class="medical-record-heading">

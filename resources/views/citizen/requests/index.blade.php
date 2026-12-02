@@ -43,7 +43,7 @@
                                 {{ $item->created_at->format('d/m/Y') }}
 
                                 @if(data_get($item->datos, 'fecha_cita') && data_get($item->datos, 'hora_cita'))
-                                    <div style="margin-top:6px;color:#087f5b;font-size:.88rem">
+                                    <div class="appointment-detail">
                                         <strong>Citado:</strong>
                                         {{ \Illuminate\Support\Carbon::parse(data_get($item->datos, 'fecha_cita'))->format('d/m/Y') }}
                                         · {{ data_get($item->datos, 'hora_cita') }}
@@ -51,7 +51,7 @@
                                 @endif
 
                                 @if($typeCode === 'establecimiento_comercial' && data_get($item->datos, 'fecha_inspeccion') && data_get($item->datos, 'hora_inspeccion'))
-                                    <div style="margin-top:6px;color:#8a5a00;font-size:.88rem">
+                                    <div class="inspection-detail">
                                         <strong>Inspección:</strong>
                                         {{ \Illuminate\Support\Carbon::parse(data_get($item->datos, 'fecha_inspeccion'))->format('d/m/Y') }}
                                         · {{ data_get($item->datos, 'hora_inspeccion') }}
@@ -83,7 +83,7 @@
 
                                     @if($statusCode === 'rechazada')
                                         <button class="text-button" type="button"
-                                                onclick="showReject({{ \Illuminate\Support\Js::from($item->motivo_rechazo ?: 'La Dirección no ha agregado detalles adicionales.') }})"
+                                                data-reject-reason="{{ $item->motivo_rechazo ?: 'La Dirección no ha agregado detalles adicionales.' }}"
                                                 title="Motivo del rechazo" aria-label="Motivo del rechazo">ⓘ</button>
                                     @endif
                                 </div>
@@ -107,22 +107,12 @@
 
 <div class="modal-layer" id="rejectModal">
     <div class="modal-card">
-        <button type="button" class="modal-close" onclick="hideReject()">×</button>
+        <button type="button" class="modal-close" data-reject-close>×</button>
         <span class="eyebrow">DETALLE DEL TRÁMITE</span>
         <h2>Motivo del rechazo</h2>
         <p id="rejectText"></p>
-        <button class="btn-primary" type="button" onclick="hideReject()">Entendido</button>
+        <button class="btn-primary" type="button" data-reject-close>Entendido</button>
     </div>
 </div>
 
-<script>
-    function showReject(text) {
-        document.getElementById('rejectText').textContent = text;
-        document.getElementById('rejectModal').classList.add('open');
-    }
-
-    function hideReject() {
-        document.getElementById('rejectModal').classList.remove('open');
-    }
-</script>
 @endsection

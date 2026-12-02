@@ -12,6 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
@@ -23,7 +29,8 @@ jobs:
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --prefer-dist
-      - run: vendor/bin/pint --test app/Http/Requests app/Policies tests/Feature/CoreFlowsTest.php tests/Feature/CorrectionsRegressionTest.php tests/Feature/CitizenRequestFileAuthorizationTest.php tests/Feature/UsesIsolatedLocalStorage.php database/seeders/DatabaseSeeder.php database/migrations/2026_12_02_000001_create_database_queue_tables.php app/Notifications/BrandedVerifyEmailNotification.php app/Notifications/PasswordChangedNotification.php app/Notifications/BrandedEmailNotification.php app/Notifications/EmailChangedNotification.php config/initial-admin.php
+      - run: vendor/bin/phpstan analyse --no-progress
+      - run: composer lint
       - run: php artisan test
       - run: php -l app/Http/Controllers/CitizenPortalController.php && php -l app/Http/Controllers/DirectorPortalController.php && php -l app/Http/Controllers/AdminPortalController.php && php -l app/Http/Controllers/Auth/RegisteredUserController.php && php -l app/Http/Controllers/Auth/AuthenticatedSessionController.php
       - run: docker build --tag proteccion-animal:ci .

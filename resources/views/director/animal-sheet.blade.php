@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Planilla {{ $animal->numero_planilla }}</title>
-    <style>
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         body{margin:0;background:#eee;color:#111;font:14px/1.35 Arial,Helvetica,sans-serif}
         .toolbar{position:sticky;top:0;display:flex;justify-content:center;gap:10px;padding:14px;background:#fff}
         .toolbar button,.toolbar a{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:6px;background:#16854a;color:#fff;padding:10px 14px;font:700 12px Arial,sans-serif;text-decoration:none;cursor:pointer}
@@ -26,7 +26,7 @@
 </head>
 <body>
     <nav class="toolbar" aria-label="Acciones de planilla">
-        <button type="button" onclick="window.print()" aria-label="Imprimir o guardar planilla como PDF">
+        <button type="button" data-print aria-label="Imprimir o guardar planilla como PDF">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4"/></svg>
             Descargar / imprimir planilla
         </button>

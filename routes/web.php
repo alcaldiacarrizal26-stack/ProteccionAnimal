@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditController as AdminAuditController;
+use App\Http\Controllers\Admin\DatabaseController as AdminDatabaseController;
+use App\Http\Controllers\Admin\SupportController as AdminSupportController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
@@ -12,16 +16,19 @@ use App\Http\Controllers\Citizen\ReportController as CitizenReportController;
 use App\Http\Controllers\Citizen\RequestController as CitizenRequestController;
 use App\Http\Controllers\CitizenPortalController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Director\AnimalControlController as DirectorAnimalControlController;
 use App\Http\Controllers\Director\AnimalController as DirectorAnimalController;
 use App\Http\Controllers\Director\CampaignController as DirectorCampaignController;
 use App\Http\Controllers\Director\ReportController as DirectorReportController;
 use App\Http\Controllers\Director\RequestController as DirectorRequestController;
 use App\Http\Controllers\DirectorPortalController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/health/ready', HealthController::class)->name('health.ready');
 Route::view('/politicas-privacidad', 'legal.policies')->name('legal.policies');
 
 Route::middleware('guest')->group(function (): void {
@@ -114,6 +121,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'director'])
     ->group(function (): void {
         $portalController = DirectorPortalController::class;
         $animalController = DirectorAnimalController::class;
+        $animalControlController = DirectorAnimalControlController::class;
         $requestController = DirectorRequestController::class;
         $reportController = DirectorReportController::class;
         $campaignController = DirectorCampaignController::class;
@@ -145,25 +153,25 @@ Route::middleware(['auth', 'auth.session', 'verified', 'director'])
             ->whereNumber('item')->middleware('throttle:20,1')->name('reportes.actualizar');
 
         Route::get('/censo', [$animalController, 'index'])->name('censo');
-        Route::get('/censo/control/{kind}/animal/{animal}', [$animalController, 'controlForm'])
+        Route::get('/censo/control/{kind}/animal/{animal}', [$animalControlController, 'controlForm'])
             ->whereIn('kind', ['rabia', 'esterilizaciones', 'veterinaria'])
             ->whereNumber('animal')->name('censo.control.animal');
-        Route::get('/censo/control/rabia', [$animalController, 'rabiesControl'])->name('censo.control.rabia');
-        Route::post('/censo/animal/{animal}/rabia', [$animalController, 'rabiesStore'])
+        Route::get('/censo/control/rabia', [$animalControlController, 'rabiesControl'])->name('censo.control.rabia');
+        Route::post('/censo/animal/{animal}/rabia', [$animalControlController, 'rabiesStore'])
             ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.rabia.store');
-        Route::get('/censo/control/esterilizaciones', [$animalController, 'sterilizationControl'])
+        Route::get('/censo/control/esterilizaciones', [$animalControlController, 'sterilizationControl'])
             ->name('censo.control.esterilizaciones');
-        Route::get('/censo/control/veterinaria', [$animalController, 'veterinaryControl'])
+        Route::get('/censo/control/veterinaria', [$animalControlController, 'veterinaryControl'])
             ->name('censo.control.veterinaria');
         Route::get('/censo/animal/{animal}', [$animalController, 'show'])->whereNumber('animal')->name('censo.detalle');
         Route::get('/censo/animal/{animal}/foto', [$animalController, 'photo'])->whereNumber('animal')->name('censo.foto');
-        Route::post('/censo/animal/{animal}/esterilizaciones', [$animalController, 'sterilizationStore'])
+        Route::post('/censo/animal/{animal}/esterilizaciones', [$animalControlController, 'sterilizationStore'])
             ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.esterilizaciones.store');
-        Route::get('/censo/animal/{animal}/esterilizaciones/{sterilization}/archivo', [$animalController, 'sterilizationFile'])
+        Route::get('/censo/animal/{animal}/esterilizaciones/{sterilization}/archivo', [$animalControlController, 'sterilizationFile'])
             ->whereNumber('animal')->whereNumber('sterilization')->name('censo.esterilizaciones.archivo');
-        Route::post('/censo/animal/{animal}/atenciones-veterinarias', [$animalController, 'veterinaryAttentionStore'])
+        Route::post('/censo/animal/{animal}/atenciones-veterinarias', [$animalControlController, 'veterinaryAttentionStore'])
             ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.atenciones-veterinarias.store');
-        Route::get('/censo/animal/{animal}/atenciones-veterinarias/{attention}/archivo', [$animalController, 'veterinaryAttentionFile'])
+        Route::get('/censo/animal/{animal}/atenciones-veterinarias/{attention}/archivo', [$animalControlController, 'veterinaryAttentionFile'])
             ->whereNumber('animal')->whereNumber('attention')->name('censo.atenciones-veterinarias.archivo');
         Route::get('/censo/registrar', [$animalController, 'create'])->name('censo.create');
         Route::post('/censo', [$animalController, 'store'])->middleware('throttle:10,1')->name('censo.store');
@@ -208,23 +216,23 @@ Route::middleware(['auth', 'auth.session', 'verified', 'admin'])
         Route::delete('/perfil/dispositivos/{sessionId}', [PortalProfileController::class, 'destroyDevice'])
             ->name('perfil.dispositivos.destroy');
         Route::patch('/perfil', [$controller, 'updateProfile'])->middleware('throttle:10,1')->name('perfil.update');
-        Route::get('/usuarios/nuevo', [$controller, 'createUser'])->name('usuarios.create');
-        Route::get('/usuarios', [$controller, 'users'])->name('usuarios');
-        Route::patch('/usuarios/{user}', [$controller, 'updateUser'])
+        Route::get('/usuarios/nuevo', [AdminUserController::class, 'create'])->name('usuarios.create');
+        Route::get('/usuarios', [AdminUserController::class, 'index'])->name('usuarios');
+        Route::patch('/usuarios/{user}', [AdminUserController::class, 'update'])
             ->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.update');
-        Route::patch('/usuarios/{user}/estado', [$controller, 'toggleUserStatus'])
+        Route::patch('/usuarios/{user}/estado', [AdminUserController::class, 'toggleStatus'])
             ->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.estado');
-        Route::post('/usuarios', [$controller, 'storeUser'])->middleware('throttle:10,1')->name('usuarios.store');
-        Route::get('/roles-permisos', [$controller, 'roles'])->name('roles');
+        Route::post('/usuarios', [AdminUserController::class, 'store'])->middleware('throttle:10,1')->name('usuarios.store');
+        Route::get('/roles-permisos', [AdminUserController::class, 'roles'])->name('roles');
         Route::get('/solicitudes', [$controller, 'requests'])->name('solicitudes');
         Route::get('/reportes', [$controller, 'reports'])->name('reportes');
-        Route::get('/auditoria', [$controller, 'activityAudit'])->name('auditoria');
-        Route::get('/base-datos', [$controller, 'database'])->name('database');
-        Route::post('/base-datos/copia', [$controller, 'backup'])->middleware('throttle:3,1')->name('database.backup');
-        Route::get('/base-datos/copia/{filename}', [$controller, 'downloadBackup'])
+        Route::get('/auditoria', [AdminAuditController::class, 'index'])->name('auditoria');
+        Route::get('/base-datos', [AdminDatabaseController::class, 'index'])->name('database');
+        Route::post('/base-datos/copia', [AdminDatabaseController::class, 'backup'])->middleware('throttle:3,1')->name('database.backup');
+        Route::get('/base-datos/copia/{filename}', [AdminDatabaseController::class, 'download'])
             ->where('filename', '[A-Za-z0-9._-]+')->name('database.download');
-        Route::get('/soporte', [$controller, 'tickets'])->name('soporte');
-        Route::patch('/soporte/{ticket}', [$controller, 'replyTicket'])
+        Route::get('/soporte', [AdminSupportController::class, 'index'])->name('soporte');
+        Route::patch('/soporte/{ticket}', [AdminSupportController::class, 'reply'])
             ->whereNumber('ticket')->middleware('throttle:15,1')->name('soporte.reply');
         Route::redirect('/actividad', '/admin/auditoria')->name('actividad');
     });

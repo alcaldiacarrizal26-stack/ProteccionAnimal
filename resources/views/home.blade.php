@@ -175,9 +175,9 @@
       <div class="section-heading"><span class="eyebrow">PARTICIPA CON NOSOTROS</span><h2>Próximas campañas</h2><p>Conoce las jornadas y actividades de Protección Animal en Carrizal.</p></div>
       <div class="public-campaign-grid">
       @foreach($publicCampaigns as $campaign)
-        <article style="background:#fff;border:1px solid #e9edf3;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #20324b0a">
+        <article class="public-campaign-card">
           @if($campaign->imagen_path)<img class="public-campaign-image" src="{{ asset('storage/'.$campaign->imagen_path) }}" alt="Flyer de {{ $campaign->tipo }}">@endif
-          <div style="padding:18px"><span style="display:inline-block;border-radius:20px;background:#fceaf2;color:#d94383;padding:5px 10px;font-size:11px;font-weight:700">{{ $campaign->tipo }}</span><h3 style="margin:12px 0 7px">{{ $campaign->titulo }}</h3><p style="font-size:13px;color:#69768a;line-height:1.6">{{ $campaign->descripcion }}</p><p style="font-size:12px;color:#34445b"> {{ $campaign->fecha_inicio?->format('d/m/Y') }} @if($campaign->hora) · {{ $campaign->hora }}@endif<br> {{ $campaign->ubicacion }}</p></div>
+          <div class="public-campaign-content"><span class="public-campaign-type">{{ $campaign->tipo }}</span><h3>{{ $campaign->titulo }}</h3><p class="public-campaign-description">{{ $campaign->descripcion }}</p><p class="public-campaign-meta"> {{ $campaign->fecha_inicio?->format('d/m/Y') }} @if($campaign->hora) · {{ $campaign->hora }}@endif<br> {{ $campaign->ubicacion }}</p></div>
         </article>
       @endforeach
       </div>

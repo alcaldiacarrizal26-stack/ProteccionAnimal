@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Documento de aprobación {{ $item->numero_solicitud }}</title>
-    <style>
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         body{margin:0;background:#f1f4f2;color:#24332d;font:14px Arial,sans-serif}
         .toolbar{display:flex;justify-content:center;gap:12px;padding:16px;background:#fff}
         .toolbar a,.toolbar button{border:0;border-radius:7px;background:#16854a;color:#fff;padding:10px 16px;font-weight:700;text-decoration:none;cursor:pointer}
@@ -21,7 +21,7 @@
 </head>
 <body>
     <nav class="toolbar" aria-label="Acciones del documento">
-        <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <button type="button" data-print>Imprimir / Guardar PDF</button>
         @if (($audience ?? 'citizen') === 'director')
             <a href="{{ route('director.solicitudes.detalle',$item) }}">Volver al detalle</a>
         @else
