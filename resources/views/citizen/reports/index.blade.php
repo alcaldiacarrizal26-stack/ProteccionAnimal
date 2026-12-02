@@ -10,7 +10,8 @@
     </div>
 </div>
 <div class="content-grid">
-    <form class="panel-card form-card" method="POST" enctype="multipart/form-data" action="{{ route('ciudadano.reportes.store') }}">
+    <form class="panel-card form-card" method="POST" enctype="multipart/form-data" action="{{ route('ciudadano.reportes.store') }}"
+        id="caseReportForm" data-max-file-bytes="{{ $maxFileBytes }}" data-max-total-bytes="{{ $maxTotalBytes }}" data-upload-error="reportUploadError">
         @csrf
         <h2>Datos del caso</h2>
         <label>Tipo de caso *
@@ -29,10 +30,14 @@
         </label>
         <label>Evidencia fotográfica *
             <input type="file" name="evidencias[]" accept="image/jpeg,image/png,image/webp" multiple required>
-            <small class="muted">Adjunta de 1 a 3 imágenes.</small>
+            <small class="muted">Adjunta de 1 a 3 imágenes. Máximo {{ number_format($maxFileBytes / 1048576, 1, ',', '.') }} MB por imagen y {{ number_format($maxTotalBytes / 1048576, 1, ',', '.') }} MB en total; las imágenes se comprimen automáticamente.</small>
         </label>
-        @error('evidencias')<small class="rejection-reason">{{ $message }}</small>@enderror
-        @error('evidencias.*')<small class="rejection-reason">{{ $message }}</small>@enderror
+        <small id="reportUploadError" class="rejection-reason" role="alert" hidden></small>
+        @foreach ($errors->getMessages() as $field => $messages)
+            @if ($field === 'evidencias' || str_starts_with($field, 'evidencias.'))
+                @foreach ($messages as $message)<small class="rejection-reason">{{ $message }}</small>@endforeach
+            @endif
+        @endforeach
         <div class="form-actions"><button class="btn-primary" type="submit">Enviar reporte →</button></div>
         <p class="muted small">Si existe peligro inmediato para una persona o animal, contacta a los servicios de emergencia correspondientes.</p>
     </form>

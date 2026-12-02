@@ -4,14 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Animal;
 use App\Models\CaseReport;
-use App\Models\PortalNotification;
 use App\Models\CitizenRequest;
+use App\Models\PortalNotification;
 use App\Models\RequestStatus;
 use App\Models\RequestType;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\BrandedVerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -26,8 +27,10 @@ use Tests\TestCase;
 class CorrectionsRegressionTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesIsolatedLocalStorage;
 
     private const PASSWORD = 'Password123!';
+
     private const NEW_PASSWORD = 'NuevaClave456#';
 
     private function makeUser(string $role, string $email, bool $verified = true): User
@@ -116,13 +119,19 @@ class CorrectionsRegressionTest extends TestCase
         $director = $this->makeUser('director', 'director@example.test');
 
         $this->actingAs($director)
+            ->from(route('director.perfil'))
             ->put(route('director.perfil.correo'), ['email' => 'nuevo@example.test', 'current_password' => self::PASSWORD])
-            ->assertRedirect(route('verification.notice'));
+            ->assertRedirect(route('director.perfil'));
 
         $director->refresh();
-        $this->assertSame('nuevo@example.test', $director->email);
-        $this->assertNull($director->email_verified_at);
-        Notification::assertSentTo($director, BrandedVerifyEmailNotification::class);
+        $this->assertSame('director@example.test', $director->email);
+        $this->assertSame('nuevo@example.test', $director->pending_email);
+        $this->assertNotNull($director->email_verified_at);
+        Notification::assertSentTo(
+            $director,
+            BrandedVerifyEmailNotification::class,
+            fn (BrandedVerifyEmailNotification $notification): bool => $notification->targetEmail === 'nuevo@example.test',
+        );
     }
 
     public function test_director_password_change_invalidates_other_sessions(): void
@@ -222,15 +231,43 @@ class CorrectionsRegressionTest extends TestCase
         $this->assertStringContainsString('SOL-2026-TEST0001', $audit->detail);
     }
 
+    public function test_director_can_update_a_report_through_the_report_module(): void
+    {
+        Notification::fake();
+        $director = $this->makeUser('director', 'director@example.test');
+        $owner = $this->makeUser('ciudadano', 'ciudadano@example.test');
+        $report = CaseReport::create([
+            'user_id' => $owner->id,
+            'tipo' => 'Animal abandonado',
+            'ubicacion' => 'Carrizal',
+            'descripcion' => 'Reporte de prueba.',
+            'estado' => 'pendiente',
+            'numero_reporte' => 'REP-2026-TEST0001',
+        ]);
+
+        $this->actingAs($director)
+            ->patch(route('director.reportes.actualizar', $report), ['estado' => 'resuelto'])
+            ->assertRedirect(route('director.reportes.detalle', $report));
+
+        $this->assertSame('resuelto', $report->fresh()->estado);
+        $this->assertDatabaseHas('admin_audits', [
+            'user_id' => $director->id,
+            'action' => 'decision_reporte',
+        ]);
+    }
+
     public function test_new_report_notifies_each_director_only_once(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->fakeLocalStorage();
         $director = $this->makeUser('director', 'director@example.test');
         $citizen = $this->makeUser('ciudadano', 'ciudadano@example.test');
 
         $this->actingAs($citizen)->post(route('ciudadano.reportes.store'), [
             'tipo' => 'Animal abandonado', 'ubicacion' => 'Plaza Bolívar', 'descripcion' => 'Perro solo desde ayer',
-            'evidencias' => [\Illuminate\Http\UploadedFile::fake()->image('foto.jpg', 400, 300)],
+            'evidencias' => [UploadedFile::fake()->createWithContent(
+                'foto.jpg',
+                base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=', true)
+            )],
         ])->assertRedirect(route('ciudadano.reportes'));
 
         $this->assertSame(1, CaseReport::count());

@@ -6,6 +6,7 @@
 /storage/*.key
 /storage/framework/cache/data/*
 /storage/framework/sessions/*
+/storage/framework/testing/disks/*
 /storage/framework/views/*
 /storage/app/private/*
 /storage/logs/*

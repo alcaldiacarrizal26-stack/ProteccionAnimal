@@ -2,15 +2,14 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
 class BrandedVerifyEmailNotification extends Notification
 {
-    use Queueable;
+    public function __construct(public ?string $targetEmail = null) {}
 
     public function via(object $notifiable): array
     {
@@ -19,11 +18,15 @@ class BrandedVerifyEmailNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = URL::temporarySignedRoute(
-            'verification.verify',
+        $email = $this->targetEmail ?? $notifiable->getEmailForVerification();
+        $route = $this->targetEmail ? 'verification.email-change' : 'verification.verify';
+        $relativeUrl = URL::temporarySignedRoute(
+            $route,
             Carbon::now()->addMinutes((int) config('auth.verification.expire', 60)),
-            ['id' => $notifiable->getKey(), 'hash' => sha1($notifiable->getEmailForVerification())]
+            ['id' => $notifiable->getKey(), 'hash' => sha1($email)],
+            absolute: false,
         );
+        $url = URL::to($relativeUrl);
 
         return (new MailMessage)
             ->subject('Confirma tu correo - Protección Animal Carrizal')

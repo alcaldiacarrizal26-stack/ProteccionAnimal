@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Error del servidor')
+@section('code', '500')
+@section('heading', 'Ocurrió un error inesperado')
+@section('message', 'El equipo técnico ha sido notificado. Inténtalo nuevamente más tarde.')

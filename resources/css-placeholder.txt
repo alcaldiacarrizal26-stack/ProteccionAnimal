@@ -1,1 +1,0 @@
-Los estilos se encuentran en public/css/app.css.

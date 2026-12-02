@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class CitizenRequestFileAuthorizationTest extends TestCase
 {
+    use UsesIsolatedLocalStorage;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -54,7 +56,7 @@ class CitizenRequestFileAuthorizationTest extends TestCase
 
     public function test_citizen_cannot_download_another_citizens_request_file(): void
     {
-        Storage::fake('local');
+        $this->fakeLocalStorage();
         $role = Role::create(['nombre' => 'ciudadano']);
         $owner = User::create([
             'nombre' => 'Dueño', 'apellido' => 'Solicitud', 'cedula' => 'V-11111111',

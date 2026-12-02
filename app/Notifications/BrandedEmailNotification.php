@@ -3,10 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class BrandedEmailNotification extends Notification
+class BrandedEmailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -18,7 +19,9 @@ class BrandedEmailNotification extends Notification
         public array $details = [],
         public ?string $actionText = null,
         public ?string $actionUrl = null,
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {

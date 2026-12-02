@@ -10,6 +10,10 @@ use App\Models\PortalNotification;
 use App\Models\Role;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Http\Requests\AdminReplyTicketRequest;
+use App\Http\Requests\AdminStoreUserRequest;
+use App\Http\Requests\AdminUpdateProfileRequest;
+use App\Http\Requests\AdminUpdateUserRequest;
 use App\Services\PostgresBackupService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,8 +22,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class AdminPortalController extends Controller
 {
@@ -28,22 +30,9 @@ class AdminPortalController extends Controller
         return view('admin.user-form');
     }
 
-    public function storeUser(Request $request)
+    public function storeUser(AdminStoreUserRequest $request)
     {
-        $data = $request->validate([
-            'nombre' => ['required', 'string', 'max:80'],
-            'apellido' => ['required', 'string', 'max:80'],
-            'tipo_cedula' => ['required', Rule::in(['V', 'E'])],
-            'numero_cedula' => ['required', 'regex:/^[0-9]{1,8}$/'],
-            'telefono' => ['required', 'regex:/^04[0-9]{9}$/'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(['ciudadano', 'director', 'administrador'])],
-            'password' => ['required', 'confirmed', Password::min(10)->mixedCase()->numbers()->symbols()],
-        ], [
-            'numero_cedula.regex' => 'La cédula debe contener entre 1 y 8 números.',
-            'telefono.regex' => 'El teléfono debe tener 11 dígitos y comenzar por 04.',
-            'password.confirmed' => 'Las contraseñas no coinciden.',
-        ]);
+        $data = $request->validated();
 
         $role = Role::query()->firstOrCreate(['nombre' => $data['role']]);
         $user = User::create([
@@ -67,15 +56,9 @@ class AdminPortalController extends Controller
         return view('admin.profile', ['user' => $request->user()]);
     }
 
-    public function updateProfile(Request $request)
+    public function updateProfile(AdminUpdateProfileRequest $request)
     {
-        $data = $request->validate([
-            'nombre' => ['required', 'string', 'max:80'],
-            'apellido' => ['required', 'string', 'max:80'],
-            'telefono' => ['nullable', 'regex:/^04[0-9]{9}$/'],
-            'current_password' => ['required_with:password', 'current_password'],
-            'password' => ['nullable', 'confirmed', Password::min(10)->mixedCase()->numbers()->symbols()],
-        ], ['password.confirmed' => 'Las contraseñas no coinciden.']);
+        $data = $request->validated();
 
         $user = $request->user();
         $user->fill([
@@ -215,14 +198,9 @@ class AdminPortalController extends Controller
         return view('admin.users-index', compact('users', 'onlineUserIds'));
     }
 
-    public function updateUser(Request $request, User $user)
+    public function updateUser(AdminUpdateUserRequest $request, User $user)
     {
-        $data = $request->validate([
-            'role' => ['required', Rule::in(['ciudadano', 'director', 'administrador'])],
-            'nombre' => ['required', 'string', 'max:80'],
-            'apellido' => ['required', 'string', 'max:80'],
-            'telefono' => ['nullable', 'regex:/^04[0-9]{9}$/'],
-        ]);
+        $data = $request->validated();
         if ($user->id === auth()->id() && $data['role'] !== 'administrador') {
             return back()->withErrors(['role' => 'No puedes quitarte tu propio rol de administrador.']);
         }
@@ -354,12 +332,9 @@ class AdminPortalController extends Controller
         return back()->with('status', 'Notificaciones marcadas como leídas.');
     }
 
-    public function replyTicket(Request $request, SupportTicket $ticket)
+    public function replyTicket(AdminReplyTicketRequest $request, SupportTicket $ticket)
     {
-        $data = $request->validate([
-            'respuesta' => ['required', 'string', 'max:5000'],
-            'estado' => ['required', Rule::in(['pendiente', 'en_proceso', 'resuelto', 'cerrado'])],
-        ]);
+        $data = $request->validated();
         if (Schema::hasColumn('support_tickets', 'respuesta')) $ticket->respuesta = $data['respuesta'];
         $ticket->estado = $data['estado'];
         $ticket->save();

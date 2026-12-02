@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Sesión caducada')
+@section('code', '419')
+@section('heading', 'Tu sesión ha caducado')
+@section('message', 'Vuelve a cargar la página e intenta enviar el formulario nuevamente.')

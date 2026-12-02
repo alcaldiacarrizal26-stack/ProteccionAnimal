@@ -1,62 +1,230 @@
 <?php
-use App\Http\Controllers\Auth\AuthenticatedSessionController; use App\Http\Controllers\Auth\GoogleController; use App\Http\Controllers\Auth\RegisteredUserController; use App\Http\Controllers\DashboardController; use App\Http\Controllers\CitizenPortalController; use Illuminate\Foundation\Auth\EmailVerificationRequest; use Illuminate\Http\Request; use Illuminate\Support\Facades\Auth; use Illuminate\Support\Facades\Password; use Illuminate\Support\Facades\Route; use Illuminate\Support\Str;
-Route::get('/', function () {
-    $publicCampaigns = \App\Models\Campaign::query()
-        ->where('estado', 'publicada')
-        ->where(function ($query) {
-            $query->whereNull('fecha_fin')
-                ->orWhereDate('fecha_fin', '>=', today());
-        })
-        ->orderByRaw('fecha_inicio IS NULL')
-        ->orderBy('fecha_inicio')
-        ->take(6)
-        ->get();
 
-    return view('home', compact('publicCampaigns'));
-})->name('home');
+use App\Http\Controllers\AdminPortalController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Citizen\AnimalController as CitizenAnimalController;
+use App\Http\Controllers\Citizen\CampaignController as CitizenCampaignController;
+use App\Http\Controllers\Citizen\ReportController as CitizenReportController;
+use App\Http\Controllers\Citizen\RequestController as CitizenRequestController;
+use App\Http\Controllers\CitizenPortalController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Director\AnimalController as DirectorAnimalController;
+use App\Http\Controllers\Director\CampaignController as DirectorCampaignController;
+use App\Http\Controllers\Director\ReportController as DirectorReportController;
+use App\Http\Controllers\Director\RequestController as DirectorRequestController;
+use App\Http\Controllers\DirectorPortalController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PortalProfileController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', HomeController::class)->name('home');
 Route::view('/politicas-privacidad', 'legal.policies')->name('legal.policies');
-Route::middleware('guest')->group(function(){Route::get('/registro',[RegisteredUserController::class,'create'])->name('register');Route::post('/registro',[RegisteredUserController::class,'store'])->middleware('throttle:6,1');Route::get('/iniciar-sesion',[AuthenticatedSessionController::class,'create'])->name('login');Route::post('/iniciar-sesion',[AuthenticatedSessionController::class,'store'])->middleware('throttle:6,1');Route::get('/auth/google',[GoogleController::class,'redirect'])->middleware('throttle:10,1')->name('google.redirect');Route::get('/auth/google/callback',[GoogleController::class,'callback'])->middleware('throttle:10,1')->name('google.callback');Route::get('/olvide-contrasena',fn()=>view('auth.forgot-password'))->name('password.request');Route::post('/olvide-contrasena',function(Request $r){$r->merge(['email'=>Str::lower(trim((string)$r->input('email')))]);$r->validate(['email'=>'required|email']);$status=Password::sendResetLink($r->only('email'));if($status===Password::RESET_LINK_SENT)return back()->with('status','Enviamos un enlace para restablecer tu contraseña.');$message=$status===Password::INVALID_USER?'No encontramos una cuenta registrada con ese correo. Verifica el correo usado al registrarte o crea una cuenta.':'No se pudo enviar el enlace de recuperación. Inténtalo de nuevo en unos minutos.';return back()->withErrors(['email'=>$message]);})->middleware('throttle:3,1')->name('password.email');Route::get('/restablecer-contrasena/{token}',fn(Request $r,string $token)=>view('auth.reset-password',['request'=>$r,'token'=>$token]))->name('password.reset');Route::post('/restablecer-contrasena',function(Request $r){$r->validate(['token'=>'required','email'=>'required|email','password'=>['required','confirmed',Illuminate\Validation\Rules\Password::min(10)->mixedCase()->numbers()->symbols()]]);$s=Password::reset($r->only('email','password','password_confirmation','token'),function($u,$p){$u->forceFill(['password'=>$p])->setRememberToken(Str::random(60));$u->save();event(new Illuminate\Auth\Events\PasswordReset($u));});return $s===Password::PASSWORD_RESET?redirect()->route('login')->with('status',__($s)):back()->withErrors(['email'=>__($s)]);})->name('password.update');});
-Route::middleware(['auth','auth.session'])->group(function(){Route::get('/verificar-correo',fn()=>view('auth.verify-email'))->name('verification.notice');Route::get('/verificar-correo/{id}/{hash}',function(EmailVerificationRequest $r){$r->fulfill();return redirect()->route('dashboard')->with('status','Correo verificado correctamente.');})->middleware(['signed','throttle:6,1'])->name('verification.verify');Route::post('/verificacion-notificar',function(Request $r){$r->user()->sendEmailVerificationNotification();return back()->with('status','Se envió un nuevo enlace de verificación.');})->middleware('throttle:6,1')->name('verification.send');Route::post('/cerrar-sesion',[AuthenticatedSessionController::class,'destroy'])->name('logout');});
-Route::middleware(['auth','auth.session','verified','citizen'])->prefix('ciudadano')->name('ciudadano.')->group(function(){ $c=CitizenPortalController::class;Route::get('/buscar',[$c,'search'])->name('buscar');Route::get('/panel',[$c,'dashboard'])->name('panel');Route::get('/animales',[$c,'animals'])->name('animales');Route::get('/animales/registrar',[$c,'createAnimal'])->name('animales.create');Route::post('/animales',[$c,'storeAnimal'])->middleware('throttle:10,1')->name('animales.store');Route::get('/animales/{animal}',[$c,'showAnimal'])->name('animales.show');Route::get('/animales/{animal}/planilla',[$c,'animalSheet'])->name('animales.planilla');Route::get('/animales/{animal}/archivo/{file}',[$c,'animalFile'])->name('animales.archivo');Route::get('/animales/{animal}/esterilizaciones/{sterilization}/archivo',[$c,'animalSterilizationFile'])->whereNumber('sterilization')->name('animales.esterilizacion.archivo');Route::delete('/animales/{animal}',[$c,'destroyAnimal'])->name('animales.destroy');Route::get('/solicitudes',[$c,'requests'])->name('solicitudes');Route::get('/solicitudes/nueva',[$c,'createRequest'])->name('solicitudes.create');Route::post('/solicitudes',[$c,'storeRequest'])->middleware('throttle:8,1')->name('solicitudes.store');Route::get('/solicitudes/{citizenRequest}/planilla',[$c,'requestSheet'])->name('solicitudes.planilla');Route::get('/solicitudes/{citizenRequest}/archivo/{key}',[$c,'requestFile'])->name('solicitudes.archivo');Route::get('/solicitudes/{citizenRequest}/aprobacion',[$c,'requestApproval'])->name('solicitudes.aprobacion');Route::get('/solicitudes/{citizenRequest}/inspeccion-avala',[$c,'inspectionAval'])->name('solicitudes.inspeccion-avala');Route::get('/reportes',[$c,'reports'])->name('reportes');Route::post('/reportes',[$c,'storeReport'])->middleware('throttle:5,1')->name('reportes.store');Route::get('/campanas',[$c,'campaigns'])->name('campanas');Route::get('/soporte',[$c,'support'])->name('soporte');Route::post('/soporte',[$c,'storeSupport'])->middleware('throttle:5,1')->name('soporte.store');Route::get('/notificaciones',[$c,'notifications'])->name('notificaciones');Route::post('/notificaciones/leer-todas',[$c,'markAllNotificationsRead'])->name('notificaciones.leer-todas');Route::get('/perfil',[$c,'profile'])->name('perfil');Route::put('/perfil/correo',[$c,'updateEmail'])->middleware('throttle:3,1')->name('perfil.correo');Route::put('/perfil/contrasena',[$c,'updatePassword'])->middleware('throttle:3,1')->name('perfil.contrasena');});
-Route::middleware(['auth','auth.session','verified'])->get('/mi-cuenta',function(Request $r){if($r->user()->role==='administrador')return redirect('/admin');if($r->user()->role==='director')return redirect('/director');return redirect()->route('ciudadano.panel');})->name('dashboard');
 
-Route::middleware(['auth','auth.session','verified'])->prefix('ciudadano')->name('ciudadano.')->group(function () {
- Route::get('/animales/{animal}/atenciones-veterinarias/{attention}/archivo', [CitizenPortalController::class, 'animalVeterinaryAttentionFile'])->whereNumber('attention')->name('animales.atencion-veterinaria.archivo');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/registro', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/registro', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1');
+    Route::get('/iniciar-sesion', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/iniciar-sesion', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:6,1');
+    Route::get('/auth/google', [GoogleController::class, 'redirect'])->middleware('throttle:10,1')->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:10,1')->name('google.callback');
+    Route::get('/olvide-contrasena', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/olvide-contrasena', [PasswordResetController::class, 'sendLink'])
+        ->middleware('throttle:3,1')
+        ->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [PasswordResetController::class, 'reset'])->name('password.update');
 });
 
-Route::middleware(['auth','auth.session','verified','director'])->prefix('director')->name('director.')->group(function(){
- $d=\App\Http\Controllers\DirectorPortalController::class;
- Route::get('/censo/animal/{animal}/planilla',[$d,'animalSheet'])->whereNumber('animal')->name('censo.planilla');
- Route::get('/',[$d,'dashboard'])->name('panel');
- Route::get('/buscar',[$d,'search'])->name('buscar');
- Route::get('/solicitudes',[$d,'requests'])->name('solicitudes');Route::get('/solicitudes/{item}',[$d,'requestShow'])->whereNumber('item')->name('solicitudes.detalle');Route::get('/solicitudes/{item}/archivo/{key}',[$d,'requestFile'])->whereNumber('item')->where('key','[A-Za-z0-9_]+')->name('solicitudes.archivo');Route::get('/solicitudes/{item}/aprobacion',[$d,'requestApproval'])->whereNumber('item')->name('solicitudes.aprobacion');Route::get('/solicitudes/{item}/inspeccion-avala',[$d,'inspectionAval'])->whereNumber('item')->name('solicitudes.inspeccion-avala');Route::post('/solicitudes/{item}/agenda',[$d,'requestSchedule'])->whereNumber('item')->middleware('throttle:20,1')->name('solicitudes.agenda');Route::patch('/solicitudes/{item}',[$d,'requestUpdate'])->whereNumber('item')->middleware('throttle:20,1')->name('solicitudes.actualizar');
- Route::get('/reportes',[$d,'reports'])->name('reportes');Route::get('/reportes/{item}/evidencias/{index}',[$d,'reportEvidence'])->whereNumber('item')->whereNumber('index')->name('reportes.evidencia');Route::get('/reportes/{item}',[$d,'reportShow'])->whereNumber('item')->name('reportes.detalle');Route::patch('/reportes/{item}',[$d,'reportUpdate'])->whereNumber('item')->middleware('throttle:20,1')->name('reportes.actualizar');
- Route::get('/censo',[$d,'animals'])->name('censo');Route::get('/censo/control/{kind}/animal/{animal}',[$d,'animalControlForm'])->whereIn('kind',['rabia','esterilizaciones','veterinaria'])->whereNumber('animal')->name('censo.control.animal');Route::get('/censo/control/rabia',[$d,'rabiesControl'])->name('censo.control.rabia');Route::post('/censo/animal/{animal}/rabia',[$d,'rabiesStore'])->whereNumber('animal')->middleware('throttle:10,1')->name('censo.rabia.store');Route::get('/censo/control/esterilizaciones',[$d,'sterilizationControl'])->name('censo.control.esterilizaciones');Route::get('/censo/control/veterinaria',[$d,'veterinaryControl'])->name('censo.control.veterinaria');Route::get('/censo/animal/{animal}',[$d,'animalShow'])->whereNumber('animal')->name('censo.detalle');Route::get('/censo/animal/{animal}/foto',[$d,'animalPhoto'])->whereNumber('animal')->name('censo.foto');Route::post('/censo/animal/{animal}/esterilizaciones',[$d,'animalSterilizationStore'])->whereNumber('animal')->middleware('throttle:10,1')->name('censo.esterilizaciones.store');Route::get('/censo/animal/{animal}/esterilizaciones/{sterilization}/archivo',[$d,'animalSterilizationFile'])->whereNumber('animal')->whereNumber('sterilization')->name('censo.esterilizaciones.archivo');Route::post('/censo/animal/{animal}/atenciones-veterinarias',[$d,'animalVeterinaryAttentionStore'])->whereNumber('animal')->middleware('throttle:10,1')->name('censo.atenciones-veterinarias.store');Route::get('/censo/animal/{animal}/atenciones-veterinarias/{attention}/archivo',[$d,'animalVeterinaryAttentionFile'])->whereNumber('animal')->whereNumber('attention')->name('censo.atenciones-veterinarias.archivo');Route::get('/censo/registrar',[$d,'createAnimal'])->name('censo.create');Route::post('/censo',[$d,'storeAnimal'])->middleware('throttle:10,1')->name('censo.store');
- Route::get('/campanas',[$d,'campaigns'])->name('campanas');
- Route::get('/campanas/nueva',[$d,'campaignCreate'])->name('campanas.create');
- Route::post('/campanas',[$d,'campaignStore'])->middleware('throttle:10,1')->name('campanas.store');
- Route::get('/campanas/{campaign}/editar',[$d,'campaignEdit'])->whereNumber('campaign')->name('campanas.edit');
- Route::patch('/campanas/{campaign}',[$d,'campaignUpdate'])->whereNumber('campaign')->middleware('throttle:10,1')->name('campanas.update');
- Route::patch('/campanas/{campaign}/estado',[$d,'campaignUpdateStatus'])->whereNumber('campaign')->middleware('throttle:10,1')->name('campanas.estado');
- Route::get('/soporte',[$d,'support'])->name('soporte');Route::post('/soporte',[$d,'storeSupport'])->middleware('throttle:5,1')->name('soporte.store');Route::get('/reportes-estadisticos',[$d,'analytics'])->name('estadisticas');Route::get('/perfil',[$d,'profile'])->name('perfil');Route::put('/perfil/correo',[$d,'updateEmail'])->middleware('throttle:3,1')->name('perfil.correo');Route::put('/perfil/contrasena',[$d,'updatePassword'])->middleware('throttle:3,1')->name('perfil.contrasena');Route::get('/notificaciones',[$d,'notifications'])->name('notificaciones');Route::post('/notificaciones/leer-todas',[$d,'markRead'])->name('notificaciones.leer');
+Route::middleware(['auth', 'auth.session'])->group(function (): void {
+    Route::get('/verificar-correo', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/verificacion-notificar', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+    Route::post('/cerrar-sesion', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
 
-// Panel administrativo: acceso exclusivo para cuentas con rol administrador.
-Route::middleware(['auth','auth.session','verified','admin'])->prefix('admin')->name('admin.')->group(function(){
- $a=\App\Http\Controllers\AdminPortalController::class;
- Route::get('/',[$a,'dashboard'])->name('panel');
- Route::get('/buscar',[$a,'search'])->name('buscar');
- Route::get('/notificaciones',[$a,'notifications'])->name('notificaciones');
- Route::post('/notificaciones/leer-todas',[$a,'markNotificationsRead'])->name('notificaciones.leer');
- Route::get('/perfil',[$a,'profile'])->name('perfil');
- Route::patch('/perfil',[$a,'updateProfile'])->middleware('throttle:10,1')->name('perfil.update');
- Route::get('/usuarios/nuevo',[$a,'createUser'])->name('usuarios.create');
- Route::get('/usuarios',[$a,'users'])->name('usuarios'); Route::patch('/usuarios/{user}',[$a,'updateUser'])->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.update');
- Route::patch('/usuarios/{user}/estado',[$a,'toggleUserStatus'])->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.estado');Route::post('/usuarios',[$a,'storeUser'])->middleware('throttle:10,1')->name('usuarios.store');
- Route::get('/roles-permisos',[$a,'roles'])->name('roles');
- Route::get('/solicitudes',[$a,'requests'])->name('solicitudes'); Route::get('/reportes',[$a,'reports'])->name('reportes');
- Route::get('/auditoria',[$a,'activityAudit'])->name('auditoria');
- Route::get('/base-datos',[$a,'database'])->name('database'); Route::post('/base-datos/copia',[$a,'backup'])->middleware('throttle:3,1')->name('database.backup'); Route::get('/base-datos/copia/{filename}',[$a,'downloadBackup'])->where('filename','[A-Za-z0-9._-]+')->name('database.download');
- Route::get('/soporte',[$a,'tickets'])->name('soporte'); Route::patch('/soporte/{ticket}',[$a,'replyTicket'])->whereNumber('ticket')->middleware('throttle:15,1')->name('soporte.reply');
- Route::get('/actividad',fn()=>redirect()->route('admin.auditoria'))->name('actividad');
-});
+Route::get('/verificar-correo/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed:relative', 'throttle:6,1'])
+    ->name('verification.verify');
+Route::get('/verificar-cambio-correo/{id}/{hash}', [PortalProfileController::class, 'verifyEmailChange'])
+    ->middleware(['signed:relative', 'throttle:6,1'])
+    ->name('verification.email-change');
+
+Route::middleware(['auth', 'auth.session', 'verified'])
+    ->get('/mi-cuenta', DashboardController::class)
+    ->name('dashboard');
+
+Route::middleware(['auth', 'auth.session', 'verified', 'citizen'])
+    ->prefix('ciudadano')
+    ->name('ciudadano.')
+    ->group(function (): void {
+        $portalController = CitizenPortalController::class;
+        $animalController = CitizenAnimalController::class;
+        $requestController = CitizenRequestController::class;
+        $reportController = CitizenReportController::class;
+        $campaignController = CitizenCampaignController::class;
+
+        Route::get('/buscar', [$portalController, 'search'])->name('buscar');
+        Route::get('/panel', [$portalController, 'dashboard'])->name('panel');
+        Route::get('/animales', [$animalController, 'index'])->name('animales');
+        Route::get('/animales/registrar', [$animalController, 'create'])->name('animales.create');
+        Route::post('/animales', [$animalController, 'store'])->middleware('throttle:10,1')->name('animales.store');
+        Route::get('/animales/{animal}', [$animalController, 'show'])->name('animales.show');
+        Route::get('/animales/{animal}/planilla', [$animalController, 'sheet'])->name('animales.planilla');
+        Route::get('/animales/{animal}/archivo/{file}', [$animalController, 'file'])->name('animales.archivo');
+        Route::get('/animales/{animal}/esterilizaciones/{sterilization}/archivo', [$animalController, 'sterilizationFile'])
+            ->whereNumber('sterilization')
+            ->name('animales.esterilizacion.archivo');
+        Route::get('/animales/{animal}/atenciones-veterinarias/{attention}/archivo', [$animalController, 'veterinaryAttentionFile'])
+            ->whereNumber('attention')
+            ->name('animales.atencion-veterinaria.archivo');
+        Route::delete('/animales/{animal}', [$animalController, 'destroy'])->name('animales.destroy');
+
+        Route::get('/solicitudes', [$requestController, 'index'])->name('solicitudes');
+        Route::get('/solicitudes/nueva', [$requestController, 'create'])->name('solicitudes.create');
+        Route::post('/solicitudes', [$requestController, 'store'])->middleware('throttle:8,1')->name('solicitudes.store');
+        Route::get('/solicitudes/{citizenRequest}/planilla', [$requestController, 'sheet'])->name('solicitudes.planilla');
+        Route::get('/solicitudes/{citizenRequest}/archivo/{key}', [$requestController, 'file'])->name('solicitudes.archivo');
+        Route::get('/solicitudes/{citizenRequest}/aprobacion', [$requestController, 'approval'])->name('solicitudes.aprobacion');
+        Route::get('/solicitudes/{citizenRequest}/inspeccion-avala', [$requestController, 'inspectionAval'])
+            ->name('solicitudes.inspeccion-avala');
+
+        Route::get('/reportes', [$reportController, 'index'])->name('reportes');
+        Route::post('/reportes', [$reportController, 'store'])->middleware('throttle:5,1')->name('reportes.store');
+        Route::get('/campanas', [$campaignController, 'index'])->name('campanas');
+        Route::get('/soporte', [$portalController, 'support'])->name('soporte');
+        Route::post('/soporte', [$portalController, 'storeSupport'])->middleware('throttle:5,1')->name('soporte.store');
+        Route::get('/notificaciones', [$portalController, 'notifications'])->name('notificaciones');
+        Route::post('/notificaciones/leer-todas', [$portalController, 'markAllNotificationsRead'])->name('notificaciones.leer-todas');
+        Route::get('/perfil', [PortalProfileController::class, 'show'])->name('perfil');
+        Route::put('/perfil/correo', [PortalProfileController::class, 'updateEmail'])->middleware('throttle:3,1')->name('perfil.correo');
+        Route::post('/perfil/correo/reenviar', [PortalProfileController::class, 'resendEmailChange'])->middleware('throttle:3,1')->name('perfil.correo.reenviar');
+        Route::put('/perfil/contrasena', [PortalProfileController::class, 'updatePassword'])->middleware('throttle:3,1')->name('perfil.contrasena');
+        Route::delete('/perfil/dispositivos/{sessionId}', [PortalProfileController::class, 'destroyDevice'])
+            ->name('perfil.dispositivos.destroy');
+    });
+
+Route::middleware(['auth', 'auth.session', 'verified', 'director'])
+    ->prefix('director')
+    ->name('director.')
+    ->group(function (): void {
+        $portalController = DirectorPortalController::class;
+        $animalController = DirectorAnimalController::class;
+        $requestController = DirectorRequestController::class;
+        $reportController = DirectorReportController::class;
+        $campaignController = DirectorCampaignController::class;
+
+        Route::get('/censo/animal/{animal}/planilla', [$animalController, 'sheet'])
+            ->whereNumber('animal')
+            ->name('censo.planilla');
+        Route::get('/', [$portalController, 'dashboard'])->name('panel');
+        Route::get('/buscar', [$portalController, 'search'])->name('buscar');
+
+        Route::get('/solicitudes', [$requestController, 'index'])->name('solicitudes');
+        Route::get('/solicitudes/{item}', [$requestController, 'show'])->whereNumber('item')->name('solicitudes.detalle');
+        Route::get('/solicitudes/{item}/archivo/{key}', [$requestController, 'file'])
+            ->whereNumber('item')->where('key', '[A-Za-z0-9_]+')->name('solicitudes.archivo');
+        Route::get('/solicitudes/{item}/aprobacion', [$requestController, 'approval'])
+            ->whereNumber('item')->name('solicitudes.aprobacion');
+        Route::get('/solicitudes/{item}/inspeccion-avala', [$requestController, 'inspectionAval'])
+            ->whereNumber('item')->name('solicitudes.inspeccion-avala');
+        Route::post('/solicitudes/{item}/agenda', [$requestController, 'schedule'])
+            ->whereNumber('item')->middleware('throttle:20,1')->name('solicitudes.agenda');
+        Route::patch('/solicitudes/{item}', [$requestController, 'update'])
+            ->whereNumber('item')->middleware('throttle:20,1')->name('solicitudes.actualizar');
+
+        Route::get('/reportes', [$reportController, 'index'])->name('reportes');
+        Route::get('/reportes/{item}/evidencias/{index}', [$reportController, 'evidence'])
+            ->whereNumber('item')->whereNumber('index')->name('reportes.evidencia');
+        Route::get('/reportes/{item}', [$reportController, 'show'])->whereNumber('item')->name('reportes.detalle');
+        Route::patch('/reportes/{item}', [$reportController, 'update'])
+            ->whereNumber('item')->middleware('throttle:20,1')->name('reportes.actualizar');
+
+        Route::get('/censo', [$animalController, 'index'])->name('censo');
+        Route::get('/censo/control/{kind}/animal/{animal}', [$animalController, 'controlForm'])
+            ->whereIn('kind', ['rabia', 'esterilizaciones', 'veterinaria'])
+            ->whereNumber('animal')->name('censo.control.animal');
+        Route::get('/censo/control/rabia', [$animalController, 'rabiesControl'])->name('censo.control.rabia');
+        Route::post('/censo/animal/{animal}/rabia', [$animalController, 'rabiesStore'])
+            ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.rabia.store');
+        Route::get('/censo/control/esterilizaciones', [$animalController, 'sterilizationControl'])
+            ->name('censo.control.esterilizaciones');
+        Route::get('/censo/control/veterinaria', [$animalController, 'veterinaryControl'])
+            ->name('censo.control.veterinaria');
+        Route::get('/censo/animal/{animal}', [$animalController, 'show'])->whereNumber('animal')->name('censo.detalle');
+        Route::get('/censo/animal/{animal}/foto', [$animalController, 'photo'])->whereNumber('animal')->name('censo.foto');
+        Route::post('/censo/animal/{animal}/esterilizaciones', [$animalController, 'sterilizationStore'])
+            ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.esterilizaciones.store');
+        Route::get('/censo/animal/{animal}/esterilizaciones/{sterilization}/archivo', [$animalController, 'sterilizationFile'])
+            ->whereNumber('animal')->whereNumber('sterilization')->name('censo.esterilizaciones.archivo');
+        Route::post('/censo/animal/{animal}/atenciones-veterinarias', [$animalController, 'veterinaryAttentionStore'])
+            ->whereNumber('animal')->middleware('throttle:10,1')->name('censo.atenciones-veterinarias.store');
+        Route::get('/censo/animal/{animal}/atenciones-veterinarias/{attention}/archivo', [$animalController, 'veterinaryAttentionFile'])
+            ->whereNumber('animal')->whereNumber('attention')->name('censo.atenciones-veterinarias.archivo');
+        Route::get('/censo/registrar', [$animalController, 'create'])->name('censo.create');
+        Route::post('/censo', [$animalController, 'store'])->middleware('throttle:10,1')->name('censo.store');
+
+        Route::get('/campanas', [$campaignController, 'index'])->name('campanas');
+        Route::get('/campanas/nueva', [$campaignController, 'create'])->name('campanas.create');
+        Route::post('/campanas', [$campaignController, 'store'])->middleware('throttle:10,1')->name('campanas.store');
+        Route::get('/campanas/{campaign}/editar', [$campaignController, 'edit'])
+            ->whereNumber('campaign')->name('campanas.edit');
+        Route::patch('/campanas/{campaign}', [$campaignController, 'update'])
+            ->whereNumber('campaign')->middleware('throttle:10,1')->name('campanas.update');
+        Route::patch('/campanas/{campaign}/estado', [$campaignController, 'updateStatus'])
+            ->whereNumber('campaign')->middleware('throttle:10,1')->name('campanas.estado');
+
+        Route::get('/soporte', [$portalController, 'support'])->name('soporte');
+        Route::post('/soporte', [$portalController, 'storeSupport'])->middleware('throttle:5,1')->name('soporte.store');
+        Route::get('/reportes-estadisticos', [$reportController, 'analytics'])->name('estadisticas');
+        Route::get('/perfil', [PortalProfileController::class, 'show'])->name('perfil');
+        Route::put('/perfil/correo', [PortalProfileController::class, 'updateEmail'])->middleware('throttle:3,1')->name('perfil.correo');
+        Route::post('/perfil/correo/reenviar', [PortalProfileController::class, 'resendEmailChange'])->middleware('throttle:3,1')->name('perfil.correo.reenviar');
+        Route::put('/perfil/contrasena', [PortalProfileController::class, 'updatePassword'])->middleware('throttle:3,1')->name('perfil.contrasena');
+        Route::delete('/perfil/dispositivos/{sessionId}', [PortalProfileController::class, 'destroyDevice'])
+            ->name('perfil.dispositivos.destroy');
+        Route::get('/notificaciones', [$portalController, 'notifications'])->name('notificaciones');
+        Route::post('/notificaciones/leer-todas', [$portalController, 'markRead'])->name('notificaciones.leer');
+    });
+
+Route::middleware(['auth', 'auth.session', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        $controller = AdminPortalController::class;
+
+        Route::get('/', [$controller, 'dashboard'])->name('panel');
+        Route::get('/buscar', [$controller, 'search'])->name('buscar');
+        Route::get('/notificaciones', [$controller, 'notifications'])->name('notificaciones');
+        Route::post('/notificaciones/leer-todas', [$controller, 'markNotificationsRead'])->name('notificaciones.leer');
+        Route::get('/perfil', [PortalProfileController::class, 'show'])->name('perfil');
+        Route::put('/perfil/correo', [PortalProfileController::class, 'updateEmail'])->middleware('throttle:3,1')->name('perfil.correo');
+        Route::post('/perfil/correo/reenviar', [PortalProfileController::class, 'resendEmailChange'])->middleware('throttle:3,1')->name('perfil.correo.reenviar');
+        Route::put('/perfil/contrasena', [PortalProfileController::class, 'updatePassword'])->middleware('throttle:3,1')->name('perfil.contrasena');
+        Route::delete('/perfil/dispositivos/{sessionId}', [PortalProfileController::class, 'destroyDevice'])
+            ->name('perfil.dispositivos.destroy');
+        Route::patch('/perfil', [$controller, 'updateProfile'])->middleware('throttle:10,1')->name('perfil.update');
+        Route::get('/usuarios/nuevo', [$controller, 'createUser'])->name('usuarios.create');
+        Route::get('/usuarios', [$controller, 'users'])->name('usuarios');
+        Route::patch('/usuarios/{user}', [$controller, 'updateUser'])
+            ->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.update');
+        Route::patch('/usuarios/{user}/estado', [$controller, 'toggleUserStatus'])
+            ->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.estado');
+        Route::post('/usuarios', [$controller, 'storeUser'])->middleware('throttle:10,1')->name('usuarios.store');
+        Route::get('/roles-permisos', [$controller, 'roles'])->name('roles');
+        Route::get('/solicitudes', [$controller, 'requests'])->name('solicitudes');
+        Route::get('/reportes', [$controller, 'reports'])->name('reportes');
+        Route::get('/auditoria', [$controller, 'activityAudit'])->name('auditoria');
+        Route::get('/base-datos', [$controller, 'database'])->name('database');
+        Route::post('/base-datos/copia', [$controller, 'backup'])->middleware('throttle:3,1')->name('database.backup');
+        Route::get('/base-datos/copia/{filename}', [$controller, 'downloadBackup'])
+            ->where('filename', '[A-Za-z0-9._-]+')->name('database.download');
+        Route::get('/soporte', [$controller, 'tickets'])->name('soporte');
+        Route::patch('/soporte/{ticket}', [$controller, 'replyTicket'])
+            ->whereNumber('ticket')->middleware('throttle:15,1')->name('soporte.reply');
+        Route::redirect('/actividad', '/admin/auditoria')->name('actividad');
+    });

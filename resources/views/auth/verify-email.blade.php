@@ -76,14 +76,6 @@
                 </button>
             </form>
 
-            <form
-                method="POST"
-                action="{{ route('logout') }}"
-                class="auth-form logout-form"
-            >
-                @csrf
-                <button class="text-link" type="submit">Cerrar sesión</button>
-            </form>
         </div>
     </div>
 </main>

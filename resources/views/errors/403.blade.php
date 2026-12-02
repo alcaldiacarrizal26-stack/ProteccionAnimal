@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Acceso denegado')
+@section('code', '403')
+@section('heading', 'Acceso denegado')
+@section('message', 'No tienes permiso para consultar esta página.')

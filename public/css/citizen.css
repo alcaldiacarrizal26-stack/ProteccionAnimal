@@ -85,3 +85,4 @@
 .portal-shell.dark .admin-table th{background:#243a34;color:#c0cfca;border-color:var(--line)}
 .portal-shell.dark .admin-user-form input,.portal-shell.dark .admin-user-form select{border-color:var(--line);background:#172823;color:var(--ink)}
 @media(max-width:600px){.admin-user-form label{flex-basis:100%}.admin-grid2{grid-template-columns:1fr}}
+.portal-brand img{width:64px;height:64px}

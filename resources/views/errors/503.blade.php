@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Servicio no disponible')
+@section('code', '503')
+@section('heading', 'Estamos realizando mantenimiento')
+@section('message', 'El servicio estará disponible nuevamente en breve.')

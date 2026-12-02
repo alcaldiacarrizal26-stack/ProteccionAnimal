@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
+use App\Notifications\BrandedVerifyEmailNotification;
 use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable implements MustVerifyEmailContract
 {
-    use HasFactory, Notifiable, MustVerifyEmail;
+    use HasFactory, MustVerifyEmail, Notifiable;
 
     protected $fillable = [
         'nombre', 'apellido', 'cedula', 'email', 'password', 'google_id',
@@ -55,13 +56,38 @@ class User extends Authenticatable implements MustVerifyEmailContract
     /** Use the platform-branded email instead of Laravel's default notification. */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\BrandedVerifyEmailNotification());
+        $this->notify(new BrandedVerifyEmailNotification);
     }
 
-    public function animals() { return $this->hasMany(Animal::class); }
-    public function citizenRequests() { return $this->hasMany(CitizenRequest::class); }
-    public function caseReports() { return $this->hasMany(CaseReport::class); }
-    public function supportTickets() { return $this->hasMany(SupportTicket::class); }
+    public function routeNotificationForMail($notification = null): ?string
+    {
+        if ($notification instanceof BrandedVerifyEmailNotification && $notification->targetEmail) {
+            return $notification->targetEmail;
+        }
+
+        return $this->email;
+    }
+
+    public function animals()
+    {
+        return $this->hasMany(Animal::class);
+    }
+
+    public function citizenRequests()
+    {
+        return $this->hasMany(CitizenRequest::class);
+    }
+
+    public function caseReports()
+    {
+        return $this->hasMany(CaseReport::class);
+    }
+
+    public function supportTickets()
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
     public function portalNotifications()
     {
         // Las notificaciones pertenecen tanto al usuario como al rol para el que fueron creadas.

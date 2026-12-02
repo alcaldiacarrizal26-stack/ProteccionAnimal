@@ -18,6 +18,12 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
+        if ($request->user() || $request->routeIs('logout')) {
+            $response->headers->set('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', '0');
+        }
+
         // CSP: solo orígenes propios y Google Fonts. Se mantiene 'unsafe-inline' porque las vistas
         // actuales usan scripts y estilos en línea; el siguiente paso es moverlos a archivos .js/.css.
         $response->headers->set('Content-Security-Policy', implode('; ', [

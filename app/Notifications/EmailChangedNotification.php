@@ -3,14 +3,18 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
-class EmailChangedNotification extends Notification
+class EmailChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public string $newEmail) {}
+    public function __construct(public string $newEmail)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {
